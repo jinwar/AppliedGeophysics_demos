@@ -27,7 +27,7 @@ def create_em_app(kind):
         from fdem_sensitivity import model
         from fdem_sensitivity.learning import NOTES as notes
     title = 'TDEM sounding' if temporal else 'FDEM depth sensitivity'
-    state = {'busy': False, 'result': None, 'fit': ''}
+    state = {'busy': False, 'result': None, 'fit': '', 'challenge_earth': None}
     mode = pn.widgets.Select(name='Mode', options=['Explore', 'Challenge'])
     reveal = pn.widgets.Toggle(name='Reveal earth model', value=False, button_type='success')
     preset = pn.widgets.Select(name='Experiment', options=list(PRESETS))
@@ -45,6 +45,10 @@ def create_em_app(kind):
     trial = earth_controls('Trial: ', Earth(.03,.03,30))
     truth_box = pn.Column(*truth)
     trial_box = pn.Column(*trial)
+    challenge_note = pn.pane.Markdown(
+        '**Subsurface model locked.** Tune the separate trial model to match the measurements. '
+        'Reveal shows the target without unlocking it. Return to Explore to change the target.',
+        visible=False)
     settings = {}
     def setting(key, widget):
         settings[key] = widget
@@ -71,7 +75,7 @@ def create_em_app(kind):
     second = ColumnDataSource(dict(x=[],observed=[],trial=[],truth=[]),name=kind+'_second')
     earth_true = ColumnDataSource(dict(conductivity=[],depth=[]),name=kind+'_earth_truth')
     earth_trial = ColumnDataSource(dict(conductivity=[],depth=[]),name=kind+'_earth_trial')
-    earth_plot = plot('01 · Earth and interpretation', 'Conductivity (mS/m)', 'Depth below surface (m)',260)
+    earth_plot = plot('01 · Earth and interpretation', 'Conductivity (mS/m)', 'Depth below surface (m)',330 if temporal else 260)
     logarithmic(earth_plot,'x')
     earth_plot.y_range = Range1d(120,0)
     earth_plot.line('conductivity','depth',source=earth_true,color=NAVY,line_width=3,legend_label='True earth')
@@ -128,11 +132,22 @@ def create_em_app(kind):
         if state['busy']:
             return
         visible = mode.value == 'Explore' or reveal.value
+        locked = temporal and mode.value == 'Challenge'
+        if locked and state['challenge_earth'] is None:
+            state['challenge_earth'] = earth_from(truth)
+        elif not locked:
+            state['challenge_earth'] = None
+        if temporal:
+            for control in truth:
+                control.disabled = locked
+            preset.disabled = load.disabled = locked
+            challenge_note.visible = locked
         truth_box.visible = visible
         preset.visible = load.visible = visible
         reveal.visible = mode.value == 'Challenge'
         try:
-            earth=earth_from(truth); alternative=earth_from(trial)
+            earth=state['challenge_earth'] if locked else earth_from(truth)
+            alternative=earth_from(trial)
             acq=model.Acquisition(**{k:w.value for k,w in settings.items()})
             x=acq.axis*(1000 if temporal else 1)
             clean=model.forward(earth,acq)
@@ -204,6 +219,8 @@ def create_em_app(kind):
             fit_button.loading=False
 
     def load_case(event=None):
+        if temporal and mode.value == 'Challenge':
+            return
         state['busy']=True
         assign_earth(truth,PRESETS[preset.value])
         assign_earth(trial,Earth(.03,.03,30))
@@ -255,11 +272,22 @@ def create_em_app(kind):
     prompt=('How do early and late gates constrain different parts of the earth? Can a different thickness and conductivity fit the same transient?'
             if temporal else 'How do coil orientation, spacing, and frequency change the measurement over the same earth? When does apparent conductivity stop representing conductivity?')
     sidebar=[pn.pane.Markdown('### Explore → Predict → Explain'),mode,reveal,preset,load,
-        pn.Accordion(('Subsurface model',truth_box),('Acquisition',pn.Column(*acquisition_widgets)),
+        pn.Accordion(('Subsurface model',pn.Column(challenge_note,truth_box)),('Acquisition',pn.Column(*acquisition_widgets)),
                      ('Measurement noise',pn.Column(noise,seed,reroll)),active=[0,1]),reset]
-    main=[pn.pane.Markdown('## '+title+'\n'+prompt),status,alert,earth_plot,response,second_plot,*extras,
+    interpretation=[
         pn.pane.Markdown('### Interpret the measurements\nChange a trial earth manually or fit its three parameters. Bounds: 1–300 mS/m and 1–100 m. Fitting can take longer in the browser.'),
-        trial_box,fit_button,fit_message,sensitivity_toggle,sensitivity_plot,
+        trial_box,fit_button,fit_message]
+    if temporal:
+        interpretation=[pn.Card(
+            pn.pane.Markdown('Adjust trial conductivity and thickness to match the measured transient. '
+                             'Compare the orange trial prediction with the measurements in figure 02 '
+                             'and use the weighted RMS misfit to judge the match.'),
+            trial_box,fit_button,fit_message,
+            title='Trial model · Student controls',collapsible=False,sizing_mode='stretch_width')]
+    comparison = [pn.Row(earth_plot,response,sizing_mode='stretch_width')] if temporal else [earth_plot,response]
+    main=[pn.pane.Markdown('## '+title+'\n'+prompt),status,alert,*comparison,
+        *(interpretation if temporal else []),second_plot,*extras,
+        *(interpretation if not temporal else []),sensitivity_toggle,sensitivity_plot,
         pn.pane.Markdown('Sensitivity is the derivative with respect to a **natural-log parameter**, divided by data uncertainty, at the trial earth. FDEM shows quadrature sensitivity. It is not a depth-of-investigation boundary.'),
         pn.Accordion(('Experiments, equations & assumptions',pn.pane.Markdown(notes)),active=[]),pn.Row(csv,params)]
     return template(title,main,sidebar)

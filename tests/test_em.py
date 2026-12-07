@@ -100,6 +100,43 @@ def io_string(text):
     return io.StringIO(text)
 
 
+def test_tdem_challenge_locks_target_and_keeps_trial_independent():
+    app=tdem_app(); w=widgets(app)
+    params=next(x for x in w.values() if isinstance(x,pn.widgets.FileDownload)
+                and x.filename.endswith('.json'))
+    csv=next(x for x in w.values() if isinstance(x,pn.widgets.FileDownload)
+             and x.filename.endswith('.csv'))
+    earth_controls=[w[name] for name in w if name.startswith('Earth: ')]
+    w['Earth: top conductivity (mS/m)'].value=25
+    target=json.loads(params.callback().getvalue())['earth']
+    w['Mode'].value='Challenge'
+    assert all(control.disabled for control in earth_controls)
+    assert w['Experiment'].disabled and w['Load experiment'].disabled
+    w['Reveal earth model'].value=True
+    assert all(control.disabled for control in earth_controls)
+    measured=np.loadtxt(csv.callback(),delimiter=',',skiprows=1)[:,1].copy()
+    before=json.loads(params.callback().getvalue())['trial']
+    w['Trial: top conductivity (mS/m)'].value=70
+    result=json.loads(params.callback().getvalue())
+    assert result['trial']!=before and result['earth']==target
+    np.testing.assert_array_equal(np.loadtxt(csv.callback(),delimiter=',',skiprows=1)[:,1],measured)
+    # Even a queued load event must not replace the frozen target or trial.
+    w['Load experiment'].clicks+=1
+    assert json.loads(params.callback().getvalue())['earth']==target
+    assert w['Trial: top conductivity (mS/m)'].value==70
+    w['Fit trial model to measurements'].clicks+=1
+    assert json.loads(params.callback().getvalue())['earth']==target
+    w['Mode'].value='Explore'
+    assert all(not control.disabled for control in earth_controls)
+    assert not w['Experiment'].disabled and not w['Load experiment'].disabled
+    w['Earth: top conductivity (mS/m)'].value=40
+    w['Mode'].value='Challenge'
+    assert json.loads(params.callback().getvalue())['earth']['sigma1']==.04
+    w['Reset laboratory'].clicks+=1
+    assert all(not control.disabled for control in earth_controls)
+    assert json.loads(params.callback().getvalue())['earth']['sigma1']==.01
+
+
 def test_sessions_have_independent_widgets_and_noise():
     a=widgets(fdem_app()); b=widgets(fdem_app())
     a['Earth: top conductivity (mS/m)'].value=99

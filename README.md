@@ -122,6 +122,9 @@ build. No simulation server, account, API key, or SimPEG installation is require
 - `tdem_sounding/`, browser entry point `tdem_browser.py`, server route
   `/tdem-sounding`: central square-loop step-off sounding, adjustable loop side,
   current, time range and gate count; induced voltage and weighted residuals.
+  Figures 01 and 02 appear side by side above a separate student trial-model
+  panel. Challenge mode freezes the current subsurface model, including when
+  revealed; return to Explore to change the target or load another experiment.
 - `fdem_sensitivity/`, browser entry point `fdem_browser.py`, server route
   `/fdem-sensitivity`: HCP/VCP dipole configurations, spacing and frequency range;
   in-phase and quadrature, LIN apparent conductivity and depth-weighting overlays.
