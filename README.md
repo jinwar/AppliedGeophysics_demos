@@ -167,3 +167,25 @@ homogeneous-layer invariance, current scaling, late-time TEM decay, FDEM LIN
 limits, normalized depth kernels, noise-free recovery, session isolation, hidden
 truth exports, and invalid acquisitions. The Pages browser test also exercises
 both Pyodide workers, fitting, sensitivity, downloads, and challenge/reset flows.
+
+
+## Wavelength, attenuation and resolution
+
+`acoustic_waves/`, browser entry `acoustic_browser.py`, Render route
+`/acoustic-waves`. Two wavelengths illuminate a faster circular inclusion in a
+homogeneous 3000 m/s background. Students change wavelengths (60–240 m), anomaly
+center depth (100–450 m), radius (20–90 m), and viscous attenuation. Click Run
+simulation, then play or scrub the top wavefields above the receiver gathers.
+Total and background-subtracted scattered fields share color scales across
+frequencies and frames. CSV exports both total and scattered records.
+
+Model: p_tt = c² ∇²p + η ∇²p_t + s, plus an exterior damping sponge. Second-order
+finite differences, 5 m cells, conservative wave/diffusion timestep, 100 m sponge
+on all sides. Constant density; 20% faster anomaly; no elastic S/surface waves or
+free surface. η is a pedagogical frequency-dependent loss model, not calibrated
+constant-Q geology. Ricker source pulses have equal squared time integral; this
+is not a guarantee of equal radiated energy. All dimensions are meters and
+seconds. Scattering is a forward response, not a reconstructed image or inversion.
+Tests cover arrival times, symmetry, grid refinement, attenuation, and zero-contrast
+subtraction. Run time is device-dependent; the browser executes four NumPy runs
+in a worker only when requested.

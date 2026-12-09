@@ -159,6 +159,18 @@ try:
             page.get_by_role('button',name='Reset laboratory',exact=True).click()
             page.get_by_text('Explore · Weighted RMS misfit:',exact=False).wait_for(timeout=30000)
             print(f'{title}: worker, challenge, download, fit, sensitivity and reset passed',flush=True)
+        page.goto('http://127.0.0.1:8012/acoustic_browser.html',wait_until='domcontentloaded')
+        page.locator('#loader').wait_for(state='hidden',timeout=180000)
+        page.get_by_role('button',name='Run simulation',exact=True).click()
+        page.get_by_text('Simulation ready.',exact=False).wait_for(timeout=180000)
+        page.get_by_text('Scattered field',exact=True).wait_for()
+        with page.expect_download() as event:
+            page.get_by_role('button',name='Download receiver waveforms (CSV)',exact=True).click()
+        assert event.value.suggested_filename == 'acoustic_receivers.csv'
+        text=Path(event.value.path()).read_text()
+        assert 'short_scattered_900m' in text.splitlines()[0]
+        assert len(text.splitlines()) > 500
+        print('Acoustic worker simulation and receiver export passed',flush=True)
         browser.close()
 finally:
     server.shutdown()

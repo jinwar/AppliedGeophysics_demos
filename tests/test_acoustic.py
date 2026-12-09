@@ -1,0 +1,45 @@
+from dataclasses import replace
+import numpy as np
+import pytest
+from acoustic_waves.model import Parameters,simulate,compare
+
+
+def test_homogeneous_arrivals_and_symmetry():
+    r=simulate(Parameters(viscosity=0,contrast=0,duration=.3),60)
+    # Receiver 200 m from source; outgoing pulse peaks near t0 + distance/c.
+    j=30; peak=r['time'][np.argmax(abs(r['gather'][:,j]))]
+    assert abs(peak-(1.5/50+200/3000)) < .008
+    np.testing.assert_allclose(r['gather'][:,10],r['gather'][:,30],rtol=1e-4,atol=1e-5)
+    assert np.isfinite(r['frames']).all()
+
+
+def test_zero_contrast_and_source_normalization():
+    rr=compare(Parameters(contrast=0,duration=.3))
+    for r in rr:
+        assert np.max(abs(r['scattered_frames'])) == 0
+        assert np.max(abs(r['scattered_gather'])) == 0
+        assert np.sum(r['source']**2)*r['dt'] == pytest.approx(1)
+
+
+def test_frequency_dependent_attenuation_and_scatter():
+    p=Parameters(duration=.35)
+    ratios=[]
+    for wavelength in [180,60]:
+        lossless=simulate(replace(p,viscosity=0),wavelength,False)
+        damped=simulate(p,wavelength,False)
+        ratios.append(np.max(abs(damped['gather'][:,40]))/np.max(abs(lossless['gather'][:,40])))
+    assert 0 < ratios[1] < ratios[0] < 1
+    r=compare(p)
+    assert all(np.max(abs(a['scattered_gather']))>0 for a in r)
+
+
+def test_grid_refinement_arrival():
+    p=Parameters(contrast=0,viscosity=0,duration=.2)
+    a=simulate(p,60);b=simulate(replace(p,dx=2.5),60)
+    ta=a['time'][np.argmax(abs(a['gather'][:,30]))];tb=b['time'][np.argmax(abs(b['gather'][:,30]))]
+    assert abs(ta-tb)<.003
+
+
+def test_invalid_geometry():
+    with pytest.raises(ValueError):simulate(Parameters(depth=100,radius=90))
+    with pytest.raises(ValueError):simulate(Parameters(wavelength_short=200,wavelength_long=100))

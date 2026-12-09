@@ -70,7 +70,7 @@ def build_app(stem, folder):
     html.write_text(html.read_text().replace(f'{stem}.js', worker_name))
 
 
-for stem, folder in [('sampling_browser', 'sampling_aliasing'), ('fourier_browser', 'fourier_audio'), ('filtering_browser', 'filtering'), ('tdem_browser', 'tdem_sounding'), ('fdem_browser', 'fdem_sensitivity')]:
+for stem, folder in [('sampling_browser', 'sampling_aliasing'), ('fourier_browser', 'fourier_audio'), ('filtering_browser', 'filtering'), ('tdem_browser', 'tdem_sounding'), ('fdem_browser', 'fdem_sensitivity'), ('acoustic_browser', 'acoustic_waves')]:
     build_app(stem, folder)
 (OUT / '.nojekyll').touch()
 (OUT / 'index.html').write_text('''<!doctype html>
@@ -88,6 +88,7 @@ for stem, folder in [('sampling_browser', 'sampling_aliasing'), ('fourier_browse
 <article><small>LABORATORY 03</small><h2>Filtering &amp; signal recovery</h2><p>Build a noisy measurement, design a filter, and discover what recovery preserves and what it damages.</p><a href="filtering_browser.html">Open the filtering laboratory →</a></article>
 <article><small>LABORATORY 04 · WEEKS 3–4</small><h2>TDEM sounding</h2><p>Explore EM diffusion, loop size, time gates, and non-unique layered-earth fits.</p><a href="tdem_browser.html">Open the TDEM laboratory →</a></article>
 <article><small>LABORATORY 05 · WEEK 5</small><h2>FDEM depth sensitivity</h2><p>Compare coil geometries, in-phase and quadrature responses, and apparent conductivity.</p><a href="fdem_browser.html">Open the FDEM laboratory →</a></article>
+<article><small>LABORATORY 06 · WEEK 1</small><h2>Wavelength, attenuation &amp; resolution</h2><p>Animate 2-D acoustic waves and compare receiver arrays for a buried circular anomaly.</p><a href="acoustic_browser.html">Open the acoustic laboratory →</a></article>
 <footer><small>Explore → Predict → Explain</small></footer></main></body></html>''')
 print(f'Static site built in {OUT}')
 
