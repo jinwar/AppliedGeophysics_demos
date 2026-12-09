@@ -163,12 +163,15 @@ try:
         page.locator('#loader').wait_for(state='hidden',timeout=180000)
         page.get_by_role('button',name='Run simulation',exact=True).click()
         page.get_by_text('Simulation ready.',exact=False).wait_for(timeout=180000)
-        page.get_by_text('Scattered field',exact=True).wait_for()
+        assert page.get_by_text('Scattered field',exact=True).count() == 0
+        page.get_by_role('combobox',name='Demonstration case',exact=True).select_option(label='Deep, large anomaly')
+        page.get_by_role('button',name='Run simulation',exact=True).click()
+        page.get_by_text('depth 450 m',exact=False).wait_for(timeout=180000)
         with page.expect_download() as event:
             page.get_by_role('button',name='Download receiver waveforms (CSV)',exact=True).click()
         assert event.value.suggested_filename == 'acoustic_receivers.csv'
         text=Path(event.value.path()).read_text()
-        assert 'short_scattered_900m' in text.splitlines()[0]
+        assert 'short_full_with_noise_900m' in text.splitlines()[0]
         assert len(text.splitlines()) > 500
         print('Acoustic worker simulation and receiver export passed',flush=True)
         browser.close()
