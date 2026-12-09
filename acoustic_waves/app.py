@@ -18,7 +18,7 @@ def create_app():
     velocity=pn.widgets.IntSlider(name="Anomaly velocity (m/s)",start=2000,end=4500,step=100,value=3600)
     radius=pn.widgets.IntSlider(name='Anomaly radius (m)',start=20,end=90,step=5,value=20)
     eta=pn.widgets.IntSlider(name='Viscous attenuation η (m²/s)',start=0,end=3000,step=100,value=500)
-    show_times=pn.widgets.Checkbox(name='Show travel-time curves',value=True)
+    show_times=pn.widgets.Toggle(name='Show travel-time curves',value=True,button_type='primary',sizing_mode='stretch_width')
     gain=pn.widgets.DiscreteSlider(name='Display gain (both columns)',options=[1,2,5,10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000],value=20)
     run=pn.widgets.Button(name='Run simulation',button_type='primary')
     reset=pn.widgets.Button(name='Reset parameters')
@@ -41,7 +41,7 @@ def create_app():
         g.y_range.start=.65;g.y_range.end=0
         g.image(source=gsrc,image='image',x=90,y=0,dw=820,dh=.65,color_mapper=gm)
         reflection=ColumnDataSource(dict(x=[],time=[]),name='reflection_'+str(len(reflections)))
-        reflection_line=g.line('x','time',source=reflection,line_color='#138b45',line_dash='dashed',line_width=2,legend_label='Predicted boundary reflection')
+        reflection_line=g.line('x','time',source=reflection,line_color='#138b45',line_dash='dashed',line_width=2,legend_label='Predicted boundary reflection',name='travel_time_curve_'+str(len(reflections)))
         g.legend.location='bottom_left';g.legend.click_policy='none'
         reflections.append(reflection);reflection_lines.append(reflection_line)
         line=Span(location=0,dimension='width',line_color='#ffbf00',line_width=2);g.add_layout(line)
@@ -101,7 +101,7 @@ def create_app():
 1. **Shallow, small anomaly:** run at 200 m depth with η = 500 m²/s and no receiver noise. Compare separation of the direct and reflected pulses at 12.5 and 50 Hz across receiver offsets.
 2. **Deep, large anomaly:** run with viscous attenuation. The longer path weakens the high-frequency reflection much more than the low-frequency reflection.
 3. Increase receiver noise from 0 to 1% (or higher). The same absolute noise RMS is added to both records: which reflection remains visible? Noise is a percentage of the largest clean amplitude at 200 m source offset across both experiments. It is independent Gaussian measurement noise with a fixed seed; the wavefield panels remain noise-free.
-4. Uncheck **Show travel-time curves** in the sidebar to hide the green reflection guides. This changes the display immediately.
+4. Switch off **Show travel-time curves** in the sidebar to hide the green reflection guides. This changes the display immediately.
 5. Change geometry or attenuation, then click Run. Noise and gain update without rerunning. Scales are shared between wavelengths; gain clips strong direct arrivals to reveal weaker events.
 
 **Resolution is not detection.** A small circle can scatter energy without its shape being resolved. These are forward wavefields, not an inversion or a reconstructed image. Shorter wavelengths provide finer spatial variation, but damping and geometry affect visibility.
