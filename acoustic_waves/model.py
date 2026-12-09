@@ -102,7 +102,7 @@ def reflection_times(p, receivers):
 
 
 PRESETS = {
-    'Shallow, small anomaly': Parameters(wavelength_long=240, depth=100, radius=20, viscosity=0),
+    'Shallow, small anomaly': Parameters(wavelength_long=240, depth=200, radius=20, viscosity=500),
     'Deep, large anomaly': Parameters(wavelength_long=240, depth=450, radius=90, viscosity=3000),
 }
 

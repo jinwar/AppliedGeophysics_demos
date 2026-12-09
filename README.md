@@ -177,7 +177,7 @@ homogeneous 3000 m/s background. Students change wavelengths (60–240 m), anoma
 center depth (100–450 m), radius (20–90 m), anomaly velocity (2000–4500 m/s), and viscous attenuation. Both Ricker sources peak at 0.120 s. Dashed green curves mark geometric boundary-reflection times including the source delay. Display gain spans 1–100,000×. Click Run
 simulation, then play or scrub the top wavefields above the receiver gathers.
 Only full wavefields and full receiver records are displayed, including direct arrivals.
-Presets compare a shallow small anomaly (100 m depth, 20 m radius, no loss) and a
+Presets compare a shallow small anomaly (200 m depth, 20 m radius, η=500) and a
 deep large anomaly (450 m depth, 90 m radius, η=3000). Both compare 12.5 and 50 Hz.
 Receiver noise is adjustable from 0–20% of a shared clean 200 m-offset reference
 amplitude, with identical RMS across frequencies and reproducible independent

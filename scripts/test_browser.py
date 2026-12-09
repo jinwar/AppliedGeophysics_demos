@@ -161,6 +161,10 @@ try:
             print(f'{title}: worker, challenge, download, fit, sensitivity and reset passed',flush=True)
         page.goto('http://127.0.0.1:8012/acoustic_browser.html',wait_until='domcontentloaded')
         page.locator('#loader').wait_for(state='hidden',timeout=180000)
+        guide=page.get_by_role('checkbox',name='Show travel-time curves',exact=True)
+        guide.wait_for(state='visible')
+        guide.uncheck()
+        guide.check()
         page.get_by_role('button',name='Run simulation',exact=True).click()
         page.get_by_text('Simulation ready.',exact=False).wait_for(timeout=180000)
         assert page.get_by_text('Scattered field',exact=True).count() == 0

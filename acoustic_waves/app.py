@@ -14,11 +14,11 @@ def create_app():
     noise=pn.widgets.FloatSlider(name='Receiver noise RMS (% reference)',start=0,end=20,step=.1,value=0)
     long=pn.widgets.IntSlider(name='Long wavelength (m)',start=60,end=240,step=10,value=240)
     short=pn.widgets.IntSlider(name='Short wavelength (m)',start=60,end=240,step=10,value=60)
-    depth=pn.widgets.IntSlider(name='Anomaly center depth (m)',start=100,end=450,step=10,value=100)
+    depth=pn.widgets.IntSlider(name='Anomaly center depth (m)',start=100,end=450,step=10,value=200)
     velocity=pn.widgets.IntSlider(name="Anomaly velocity (m/s)",start=2000,end=4500,step=100,value=3600)
     radius=pn.widgets.IntSlider(name='Anomaly radius (m)',start=20,end=90,step=5,value=20)
-    eta=pn.widgets.IntSlider(name='Viscous attenuation η (m²/s)',start=0,end=3000,step=100,value=0)
-    show_times=pn.widgets.Checkbox(name='Show reflection travel-time curves',value=True)
+    eta=pn.widgets.IntSlider(name='Viscous attenuation η (m²/s)',start=0,end=3000,step=100,value=500)
+    show_times=pn.widgets.Checkbox(name='Show travel-time curves',value=True)
     gain=pn.widgets.DiscreteSlider(name='Display gain (both columns)',options=[1,2,5,10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000],value=20)
     run=pn.widgets.Button(name='Run simulation',button_type='primary')
     reset=pn.widgets.Button(name='Reset parameters')
@@ -33,7 +33,7 @@ def create_app():
         w=plot(label+' · 2-D wavefield','Distance (m)','Depth (m)',height=340)
         w.x_range.start=0;w.x_range.end=1000;w.y_range.start=650;w.y_range.end=0
         w.image(source=src,image='image',x=0,y=0,dw=1000,dh=650,color_mapper=mapper)
-        circ=ColumnDataSource(dict(x=[500],z=[280],diameter=[90]))
+        circ=ColumnDataSource(dict(x=[500],z=[200],diameter=[40]))
         w.ellipse(x='x',y='z',width='diameter',height='diameter',source=circ,fill_alpha=0,line_color='#111111',line_dash='dashed',line_width=2)
         w.scatter(x=[500],y=[30],marker='star',size=15,color='#ffbf00')
         w.scatter(x=list(np.linspace(100,900,41)),y=[30]*41,marker='inverted_triangle',size=5,color='#111111')
@@ -87,8 +87,8 @@ def create_app():
         p=PRESETS[preset.value]
         long.value=int(p.wavelength_long);short.value=int(p.wavelength_short);depth.value=int(p.depth)
         radius.value=int(p.radius);eta.value=int(p.viscosity);velocity.value=3600
-        noise.value=0 if p.viscosity==0 else 1
-        gain.value=20 if p.viscosity==0 else 100
+        noise.value=0 if preset.value=='Shallow, small anomaly' else 1
+        gain.value=20 if preset.value=='Shallow, small anomaly' else 100
     reset.on_click(restore)
     preset.param.watch(restore,'value')
     player.param.watch(draw,'value');noise.param.watch(draw,'value');gain.param.watch(draw,'value')
@@ -98,30 +98,20 @@ def create_app():
         labels=['time_s']+[f'{kind}_{int(x)}m' for kind in ['long_full_with_noise','short_full_with_noise'] for x in r[0]['receivers']]
         np.savetxt(out,arr,delimiter=',',header=','.join(labels),comments='');return io.BytesIO(out.getvalue().encode())
     notes=pn.Accordion(('How to interpret this experiment',pn.pane.Markdown('''### Predict → run → explain
-1. **Shallow, small anomaly:** run with no attenuation or noise. Compare the reflected event near the center receivers with the direct arrival. The 50 Hz pulse separates the events more clearly; the 12.5 Hz pulse overlaps them.
+1. **Shallow, small anomaly:** run at 200 m depth with η = 500 m²/s and no receiver noise. Compare separation of the direct and reflected pulses at 12.5 and 50 Hz across receiver offsets.
 2. **Deep, large anomaly:** run with viscous attenuation. The longer path weakens the high-frequency reflection much more than the low-frequency reflection.
 3. Increase receiver noise from 0 to 1% (or higher). The same absolute noise RMS is added to both records: which reflection remains visible? Noise is a percentage of the largest clean amplitude at 200 m source offset across both experiments. It is independent Gaussian measurement noise with a fixed seed; the wavefield panels remain noise-free.
-4. Change geometry or attenuation, then click Run. Noise and gain update without rerunning. Scales are shared between wavelengths; gain clips strong direct arrivals to reveal weaker events.
+4. Uncheck **Show travel-time curves** in the sidebar to hide the green reflection guides. This changes the display immediately.
+5. Change geometry or attenuation, then click Run. Noise and gain update without rerunning. Scales are shared between wavelengths; gain clips strong direct arrivals to reveal weaker events.
 
 **Resolution is not detection.** A small circle can scatter energy without its shape being resolved. These are forward wavefields, not an inversion or a reconstructed image. Shorter wavelengths provide finer spatial variation, but damping and geometry affect visibility.
 
 The star is the source; triangles are 41 pressure receivers at 30 m depth. A circular velocity inclusion sits in a homogeneous background. The top edge is absorbing, not a traction-free Earth surface. No surface waves, S waves, or density contrasts are modeled. Receiver noise is added after propagation.
 ''')),
-      ('Model and essential Python',pn.pane.Markdown('''The model solves **p_tt = c² ∇²p + η ∇²p_t + s**, with an additional damping sponge outside the displayed domain. η is a deliberately simple viscous-loss model, not calibrated constant-Q rock attenuation. For weak damping, amplitude decays approximately as exp(−αr), where **α ≈ η(2πf)²/(2c³)**. Higher frequencies therefore lose more amplitude in this chosen model.
-
-The 2-D finite-difference grid has 5 m cells, at least 12 points per shortest background wavelength. Adaptive stable time steps resolve wave propagation and viscous diffusion. There is a 100 m absorbing border on every side; small residual reflections are possible. Source pulses have equal time-integrated squared amplitude, not guaranteed equal radiated energy in a damped heterogeneous medium. Both Ricker wavelets peak at 0.120 s, independent of frequency. Use **Show reflection travel-time curves** to hide or show the guides without rerunning. The green dashed curve minimizes the source–circle–receiver path in the 3000 m/s background and includes this source delay. It is a geometric reflection-time guide; finite wavelength, damping and numerical dispersion can shift waveform peaks. Anomaly velocity changes reflection strength and polarity, but not this exterior ray path. At 3000 m/s there is no anomaly reflection. Display gain extends to 100,000× to reveal weak reflected signals; high gain also amplifies numerical residuals and clips strong arrivals.
-
-```python
-from acoustic_waves.model import PRESETS, full_fields
-results = full_fields(PRESETS["Shallow, small anomaly"])
-r = results[0]
-plt.imshow(r['frames'][40], extent=[0,1000,650,0])
-plt.xlabel('Distance (m)'); plt.ylabel('Depth (m)')
-```
-''')),active=[])
+      active=[])
     return template('Wavelength, attenuation & resolution',[
         pn.pane.Markdown('# How do wavelength and attenuation change what we can see?\nA 2-D acoustic experiment with a buried circular velocity anomaly.'),status,
-        pn.Row(gain,noise),show_times,pn.Row(*waves),pn.Row(player,clock),pn.Row(*gathers),
+        pn.Row(gain,noise),pn.Row(*waves),pn.Row(player,clock),pn.Row(*gathers),
         pn.widgets.FileDownload(callback=download,filename='acoustic_receivers.csv',label='Download receiver waveforms (CSV)'),notes],
-        [pn.pane.Markdown('## Earth and source'),preset,long,short,depth,radius,velocity,eta,run,reset,
+        [pn.pane.Markdown('## Earth and source'),preset,show_times,long,short,depth,radius,velocity,eta,run,reset,
          pn.pane.Markdown('**Fixed:** 1000 × 650 m view; background 3000 m/s; aligned Ricker peak at 0.120 s.\n\nChange controls, then run. Calculations run on your device in the browser edition.')])
