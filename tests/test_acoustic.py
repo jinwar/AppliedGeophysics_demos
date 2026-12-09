@@ -1,14 +1,14 @@
 from dataclasses import replace
 import numpy as np
 import pytest
-from acoustic_waves.model import Parameters,simulate,compare
+from acoustic_waves.model import Parameters,simulate,compare,reflection_times,SOURCE_PEAK_TIME
 
 
 def test_homogeneous_arrivals_and_symmetry():
     r=simulate(Parameters(viscosity=0,contrast=0,duration=.3),60)
     # Receiver 200 m from source; outgoing pulse peaks near t0 + distance/c.
     j=30; peak=r['time'][np.argmax(abs(r['gather'][:,j]))]
-    assert abs(peak-(1.5/50+200/3000)) < .008
+    assert abs(peak-(SOURCE_PEAK_TIME+200/3000)) < .008
     np.testing.assert_allclose(r['gather'][:,10],r['gather'][:,30],rtol=1e-4,atol=1e-5)
     assert np.isfinite(r['frames']).all()
 
@@ -43,3 +43,23 @@ def test_grid_refinement_arrival():
 def test_invalid_geometry():
     with pytest.raises(ValueError):simulate(Parameters(depth=100,radius=90))
     with pytest.raises(ValueError):simulate(Parameters(wavelength_short=200,wavelength_long=100))
+
+
+def test_aligned_ricker_peaks_and_reflection_geometry():
+    p=Parameters(duration=.3)
+    for wavelength in (60,240):
+        r=simulate(p,wavelength)
+        assert abs(r['time'][np.argmax(r['source'])]-SOURCE_PEAK_TIME) <= r['dt']/2
+    rx=np.array([100,500,900])
+    tt=reflection_times(p,rx)
+    assert tt[1] == pytest.approx(SOURCE_PEAK_TIME+2*(p.depth-p.radius-30)/3000)
+    assert tt[0] == pytest.approx(tt[2])
+    assert tt[0] > tt[1]
+    np.testing.assert_allclose(tt,reflection_times(replace(p,contrast=-.2),rx))
+
+
+def test_slow_and_fast_anomaly_stability():
+    for contrast in (-1/3,.5):
+        r=simulate(Parameters(contrast=contrast,duration=.3),60)
+        assert np.isfinite(r['frames']).all()
+        assert np.max(abs(r['frames'])) < 1e5

@@ -172,16 +172,16 @@ both Pyodide workers, fitting, sensitivity, downloads, and challenge/reset flows
 ## Wavelength, attenuation and resolution
 
 `acoustic_waves/`, browser entry `acoustic_browser.py`, Render route
-`/acoustic-waves`. Two wavelengths illuminate a faster circular inclusion in a
+`/acoustic-waves`. Two wavelengths illuminate a circular velocity inclusion in a
 homogeneous 3000 m/s background. Students change wavelengths (60–240 m), anomaly
-center depth (100–450 m), radius (20–90 m), and viscous attenuation. Click Run
+center depth (100–450 m), radius (20–90 m), anomaly velocity (2000–4500 m/s), and viscous attenuation. Both Ricker sources peak at 0.120 s. Dashed green curves mark geometric boundary-reflection times including the source delay. Display gain spans 1–100,000×. Click Run
 simulation, then play or scrub the top wavefields above the receiver gathers.
 Total and background-subtracted scattered fields share color scales across
 frequencies and frames. CSV exports both total and scattered records.
 
 Model: p_tt = c² ∇²p + η ∇²p_t + s, plus an exterior damping sponge. Second-order
 finite differences, 5 m cells, conservative wave/diffusion timestep, 100 m sponge
-on all sides. Constant density; 20% faster anomaly; no elastic S/surface waves or
+on all sides. Constant density; adjustable velocity anomaly (default 20% faster); no elastic S/surface waves or
 free surface. η is a pedagogical frequency-dependent loss model, not calibrated
 constant-Q geology. Ricker source pulses have equal squared time integral; this
 is not a guarantee of equal radiated energy. All dimensions are meters and

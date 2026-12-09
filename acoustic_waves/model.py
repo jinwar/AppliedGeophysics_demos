@@ -5,6 +5,8 @@ eta is spatially uniform; sigma is zero inside the view and positive only in
 an exterior sponge. This is frequency-dependent viscous loss, not constant Q.
 """
 from dataclasses import dataclass, asdict
+
+SOURCE_PEAK_TIME = .12
 import numpy as np
 
 @dataclass(frozen=True)
@@ -25,8 +27,8 @@ def validate(p):
         raise ValueError('Depth 100–450 m and radius 20–90 m are supported.')
     if p.depth-p.radius < 40:
         raise ValueError('Keep the circle at least 40 m below the surface.')
-    if not (0 <= p.viscosity <= 3000 and 0 <= p.contrast <= .3):
-        raise ValueError('Viscosity 0–3000 m²/s; speed contrast 0–30%.')
+    if not (0 <= p.viscosity <= 3000 and 2000 <= 3000*(1+p.contrast) <= 4500):
+        raise ValueError('Viscosity 0–3000 m²/s; anomaly velocity 2000–4500 m/s.')
     if not (2.5 <= p.dx <= 5 and .2 <= p.duration <= 1):
         raise ValueError('Grid spacing 2.5–5 m; duration 0.2–1 s.')
 
@@ -46,9 +48,9 @@ def simulate(p=Parameters(), wavelength=None, anomaly=True):
     c=np.full(xx.shape,c0,np.float32)
     if anomaly: c[(xx-500)**2+(zz-p.depth)**2<=p.radius**2]*=1+p.contrast
     # Conservative bound for the explicit wave + viscous diffusion terms.
-    dt=.35*min(dx/(c0*(1+p.contrast)*np.sqrt(2)), dx*dx/(4*max(p.viscosity,1e-9)))
+    dt=.35*min(dx/(c0*max(1,1+p.contrast)*np.sqrt(2)), dx*dx/(4*max(p.viscosity,1e-9)))
     nt=int(np.ceil(p.duration/dt))+1; dt=p.duration/(nt-1); t=np.arange(nt)*dt
-    q=(np.pi*f*(t-1.5/f))**2; source=(1-2*q)*np.exp(-q)
+    q=(np.pi*f*(t-SOURCE_PEAK_TIME))**2; source=(1-2*q)*np.exp(-q)
     source/=np.sqrt(np.sum(source**2)*dt) # equal squared source-time integral
     # Smooth damping beyond ALL four edges: no free surface and no S waves.
     dist=np.maximum.reduce([-xx,xx-1000,-zz,zz-650,np.zeros_like(xx)])
@@ -68,7 +70,7 @@ def simulate(p=Parameters(), wavelength=None, anomaly=True):
         nxt[[0,-1],:]=0; nxt[:,[0,-1]]=0
         prev,cur=cur,nxt; prevlap=lap
     return dict(frames=np.array(frames),frame_times=np.array(times),gather=gather,
-                time=t,receivers=rx,frequency=f,dt=dt,source=source,parameters=asdict(p))
+                time=t,receivers=rx,reflection_time=reflection_times(p,rx),source_peak_time=SOURCE_PEAK_TIME,frequency=f,dt=dt,source=source,parameters=asdict(p))
 
 def compare(p=Parameters()):
     """Total and background computed on identical grids/timesteps for subtraction."""
@@ -82,3 +84,18 @@ def compare(p=Parameters()):
         total['scattered_gather']=total['gather']-background['gather']
         results.append(total)
     return results
+
+
+def reflection_times(p, receivers):
+    """Earliest specular reflection at the circle; straight rays in background.
+
+    Minimize source-boundary-receiver path length on the upper semicircle.
+    Includes the common Ricker peak delay. This kinematic guide is not a
+    prediction of the peak of a finite-bandwidth, attenuated scattered pulse.
+    """
+    theta = np.linspace(-np.pi/2, np.pi/2, 8193)
+    bx = 500 + p.radius*np.sin(theta)
+    bz = p.depth - p.radius*np.cos(theta)
+    source_leg = np.hypot(bx-500, bz-30)
+    receiver_leg = np.hypot(bx[:,None]-np.asarray(receivers), bz[:,None]-30)
+    return SOURCE_PEAK_TIME + np.min(source_leg[:,None]+receiver_leg, axis=0)/3000
