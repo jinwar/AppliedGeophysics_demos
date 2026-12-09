@@ -63,3 +63,20 @@ def test_slow_and_fast_anomaly_stability():
         r=simulate(Parameters(contrast=contrast,duration=.3),60)
         assert np.isfinite(r['frames']).all()
         assert np.max(abs(r['frames'])) < 1e5
+
+
+def test_receiver_noise_common_rms_and_reproducibility():
+    from acoustic_waves.model import noisy_receivers
+    rx=np.array([300.,500.,700.])
+    rr=[dict(receivers=rx,gather=np.full((10000,3),a)) for a in (2.,1.)]
+    zero,rms=noisy_receivers(rr,0)
+    assert rms==0
+    np.testing.assert_array_equal(zero[0],rr[0]['gather'])
+    noisy,rms=noisy_receivers(rr,5)
+    again,_=noisy_receivers(rr,5)
+    assert rms==pytest.approx(.1)
+    for i in range(2):
+        np.testing.assert_array_equal(noisy[i],again[i])
+        assert np.std(noisy[i]-rr[i]['gather'])==pytest.approx(rms,rel=.02)
+    assert not np.array_equal(noisy[0]-2,noisy[1]-1)
+    np.testing.assert_array_equal(rr[0]['gather'],2)

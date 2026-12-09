@@ -176,8 +176,13 @@ both Pyodide workers, fitting, sensitivity, downloads, and challenge/reset flows
 homogeneous 3000 m/s background. Students change wavelengths (60–240 m), anomaly
 center depth (100–450 m), radius (20–90 m), anomaly velocity (2000–4500 m/s), and viscous attenuation. Both Ricker sources peak at 0.120 s. Dashed green curves mark geometric boundary-reflection times including the source delay. Display gain spans 1–100,000×. Click Run
 simulation, then play or scrub the top wavefields above the receiver gathers.
-Total and background-subtracted scattered fields share color scales across
-frequencies and frames. CSV exports both total and scattered records.
+Only full wavefields and full receiver records are displayed, including direct arrivals.
+Presets compare a shallow small anomaly (100 m depth, 20 m radius, no loss) and a
+deep large anomaly (450 m depth, 90 m radius, η=3000). Both compare 12.5 and 50 Hz.
+Receiver noise is adjustable from 0–20% of a shared clean 200 m-offset reference
+amplitude, with identical RMS across frequencies and reproducible independent
+Gaussian realizations. CSV exports the displayed full records including noise.
+Color scales are fixed across frequencies and frames.
 
 Model: p_tt = c² ∇²p + η ∇²p_t + s, plus an exterior damping sponge. Second-order
 finite differences, 5 m cells, conservative wave/diffusion timestep, 100 m sponge

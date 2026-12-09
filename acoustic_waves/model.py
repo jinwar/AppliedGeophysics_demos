@@ -99,3 +99,26 @@ def reflection_times(p, receivers):
     source_leg = np.hypot(bx-500, bz-30)
     receiver_leg = np.hypot(bx[:,None]-np.asarray(receivers), bz[:,None]-30)
     return SOURCE_PEAK_TIME + np.min(source_leg[:,None]+receiver_leg, axis=0)/3000
+
+
+PRESETS = {
+    'Shallow, small anomaly': Parameters(wavelength_long=240, depth=100, radius=20, viscosity=0),
+    'Deep, large anomaly': Parameters(wavelength_long=240, depth=450, radius=90, viscosity=3000),
+}
+
+def full_fields(p):
+    """Two complete wavefields, with no reference subtraction."""
+    return [simulate(p, w) for w in (p.wavelength_long, p.wavelength_short)]
+
+def noisy_receivers(results, percent, seed=319):
+    """Fixed Gaussian receiver noise; common RMS relative to clean traces at 200 m offset.
+
+    Noise is independent between experiments; identical seeds make the slider
+    reproducible. The common reference and clean fields never depend on noise.
+    """
+    if not 0 <= percent <= 20:
+        raise ValueError('Noise must be between 0 and 20 percent.')
+    reference = max(float(np.abs(r['gather'][:, np.isclose(np.abs(r['receivers']-500), 200)]).max()) for r in results)
+    rms = reference * percent / 100
+    rng = np.random.default_rng(seed)
+    return [r['gather'] + rms*rng.standard_normal(r['gather'].shape) for r in results], rms
