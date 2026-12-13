@@ -30,8 +30,10 @@ canvas{width:100%;display:block}
 #bar{flex:1;min-width:85px;height:12px;border-radius:4px;background:linear-gradient(90deg,#0c203a,#16547d,#109899,#a3d976,#ffdf66,#ff7b42)}
 small{color:#435d6c}
 details p{margin:12px 0}
-#equations{background:#eef6f6;padding:12px;font:18px/1.8 Georgia,serif}
-#regime{max-width:730px}
+#decay{height:260px;cursor:crosshair}
+#reading{margin-left:auto;color:#a7421b}
+.direction{color:#173d51;font-size:14px;margin-top:6px}
+.direction b{font: bold 21px system-ui;vertical-align:middle}
 [hidden]{display:none!important}
 @media(max-width:600px){main{padding:8px}section,details{padding:10px}.views{display:block}figure+figure{margin-top:12px}.controls{gap:8px}.playback{gap:6px}.playback input{order:4;flex-basis:100%}}
 </style>
@@ -56,27 +58,19 @@ details p{margin:12px 0}
 <output id="clock"></output>
 </div>
 <div class="views">
-<figure><figcaption>Vertical section · depth in meters</figcaption><canvas id="side" width="920" height="830" aria-label="Current density across the center of the transmitter"></canvas></figure>
+<figure><figcaption>Vertical section · looking north</figcaption><canvas id="side" width="920" height="830" aria-label="Current density across the center of the transmitter"></canvas><div class="direction"><b>⊙</b> Toward you (south) &nbsp; <b>⊗</b> Away from you (north)</div></figure>
 <figure><figcaption>Map · <span id="mapDepth"></span> below ground</figcaption><canvas id="map" width="920" height="830" aria-label="Horizontal slice of circulating current"></canvas></figure>
 </div>
 <div class="scale"><strong>|J| (A/m²)</strong><output id="min"></output><div id="bar"></div><output id="max"></output><label><input type="checkbox" id="fixed"> Fixed scale</label></div>
 <small id="key"></small>
 </section>
-<details id="physics"><summary>When does diffusion give way to waves?</summary>
-<p>In a uniform, linear medium away from the transmitter, Maxwell’s equations and Ohm’s law give</p>
-<div id="equations">
-∇ · B = 0 &nbsp; &nbsp; ∇ · D = ρ<sub>free</sub><br>
-∇ × E = −∂B/∂t &nbsp; &nbsp; ∇ × H = J + ∂D/∂t<br>
-J = σE &nbsp; &nbsp; D = εE &nbsp; &nbsp; B = μH<br>
-∇²B = μσ ∂B/∂t + με ∂²B/∂t²
-</div>
-<p>For a sinusoidal field, conduction current has amplitude σ|E| and displacement current has amplitude 2πfε|E|. The curves cross at f = σ/(2πε). This comparison uses the upper conductivity and a constant relative permittivity of 10.</p>
-<canvas id="regime" width="1280" height="480" aria-label="Conduction and displacement current per unit electric field versus frequency"></canvas>
-<p id="cross"></p>
-<p>At low frequency the first time derivative dominates, giving diffusion. At high frequency the second derivative dominates and the field propagates as a damped wave. The animation uses the diffusion approximation. A transient contains many frequencies.</p>
-</details>
+<section>
+<div class="controls"><h2>Receiver current magnitude (A)</h2><output id="reading"></output></div>
+<canvas id="decay" aria-label="Receiver current magnitude versus time after shutoff, both axes logarithmic"></canvas>
+<small>Click the curve to inspect a time, or use the animation slider. The horizontal receiver at the loop center has an effective area of 1 m² and total resistance of 100 Ω. With negligible inductance, |I| = (NA/R) |dB<sub>z</sub>/dt|. Both axes are logarithmic.</small>
+</section>
 <details><summary>How to read and test the model</summary>
-<p>The dashed circle is the surface loop projected onto the map. The two white dots in section mark the wire. Arrows show counterclockwise current viewed from above. The dotted line marks the map slice. In a layered earth the solid line marks the interface.</p>
+<p>In the section, a dot shows current flowing toward you and a cross shows current flowing away. The dashed circle is the surface loop projected onto the map. The two white dots in section mark the wire. Arrows show counterclockwise current viewed from above. The dotted line marks the map slice. In a layered earth the solid line marks the interface.</p>
 <p>Pause at 20 μs with σ = 0.05 S/m. Increase σ to 0.20 S/m and advance to 80 μs. Compare the positions of the bright regions. Then set the upper layer to 0.05 S/m and the lower layer to 0.50 S/m. Move the interface from 20 to 80 m and compare the same times.</p>
 <p>The solver separates a circular loop field into radial Bessel modes, diffuses each mode vertically with an implicit finite-volume step and matches it to insulating air. Permeability is μ₀ throughout. The plotted magnitude is |σE| at cell centers. The simulation assumes horizontal layers, an instantaneous shutoff and no displacement current. Use it to compare patterns. Near-wire peaks depend on grid spacing and the spreading current may extend outside the view.</p>
 </details>
@@ -115,6 +109,7 @@ function simulate(top,bottom,boundary) {
   const mass=widths.map((width,i)=>mu*sigma[i]*width);
   const up=widths.map((w,i)=>i===0 ? 0 : 2/(w+widths[i-1]));
   const down=widths.map((w,i)=>i===count-1 ? 0 : 2/(w+widths[i+1]));
+  const receiver=vector(times.length);
   const frames=times.map(()=>vector(rows*cols));
   const diagonal=vector(count);
   const field=vector(count);
@@ -142,6 +137,9 @@ function simulate(top,bottom,boundary) {
           field[i]=(field[i]*mass[i]/dt+up[i]*field[i-1])*diagonal[i];
         for(let i=count-2;i>=0;i--) field[i]+=down[i]*diagonal[i]*field[i+1];
       }
+      // At r = 0, curl(E)_z = sum k E_k since J1(kr) approaches kr/2.
+      // Recover the surface value from the first cell using the air boundary.
+      receiver[f]+=k*field[0]/air;
       let largest=0;
       for(let z=0;z<rows;z++){
         const current=sigma[z]*field[z];
@@ -153,7 +151,7 @@ function simulate(top,bottom,boundary) {
       if(largest<1e-16) break;
     }
   }
-  return frames;
+  return {frames,receiver};
 }
 
 const colors=['0c203a','16547d','109899','a3d976','ffdf66','ff7b42'].map(hex=>[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)));
@@ -161,7 +159,103 @@ const palette=Array.from({length:256},(_,i)=>{
   const pos=i/51, j=Math.min(4,Math.floor(pos));
   return colors[j].map((c,d)=>Math.round(c+(pos-j)*(colors[j+1][d]-c)));
 });
-let frames,peaks,timer;
+let frames,peaks,timer,receiver;
+const effectiveArea=1; // square meters
+const resistance=100; // ohms, including coil and load
+
+function drawDirections(ctx,data,threshold){
+  // Looking north: the western limb flows south toward the viewer.
+  // Follow the brightest visible part of each limb as the ring spreads.
+  const candidates=[];
+  for(let z=0;z<rows;z++){
+    let r=0;
+    for(let j=1;j<=85;j++){
+      if(data[z*cols+j]>data[z*cols+r]) r=j;
+    }
+    const strength=data[z*cols+r];
+    if(strength>threshold) candidates.push({r,z,strength});
+  }
+  candidates.sort((a,b)=>b.strength-a.strength);
+  const marked=[];
+  ctx.save();
+  ctx.lineWidth=2;
+  for(const {r,z,strength} of candidates){
+    if(strength<0.08*candidates[0].strength) break;
+    const y=Math.max(32,14+4*z+2);
+    if(marked.some(other=>Math.abs(other-y)<40)) continue;
+    marked.push(y);
+    for(const sign of [-1,1]){
+      const x=238+sign*r*dz;
+      ctx.fillStyle='white';
+      ctx.strokeStyle='#09233c';
+      ctx.beginPath();
+      ctx.arc(x,y,8,0,2*Math.PI);
+      ctx.fill();
+      ctx.stroke();
+      if(sign<0){
+        ctx.fillStyle='#09233c';
+        ctx.beginPath();
+        ctx.arc(x,y,3,0,2*Math.PI);
+        ctx.fill();
+      }else{
+        line(ctx,x-3.6,y-3.6,x+3.6,y+3.6);
+        line(ctx,x-3.6,y+3.6,x+3.6,y-3.6);
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawDecay(){
+  const plot=byId('decay');
+  const width=Math.max(280,plot.clientWidth);
+  const height=260;
+  const left=52,right=width-18,top=18,bottom=209;
+  const f=value('time');
+  const x=i=>left+(right-left)*i/(times.length-1);
+  const current=receiver.map(rate=>Math.abs(rate)*effectiveArea/resistance);
+  const y=amps=>bottom-(Math.log10(amps)+11)*(bottom-top)/7;
+  plot.width=width*2;
+  plot.height=height*2;
+  const ctx=plot.getContext('2d');
+  ctx.scale(2,2);
+  ctx.font='13px system-ui';
+  ctx.fillStyle='#264357';
+  ctx.strokeStyle='#dae4e9';
+  ctx.textAlign='right';
+  for(let exponent=-11;exponent<=-4;exponent++){
+    const tick=y(10**exponent);
+    line(ctx,left,tick,right,tick);
+    ctx.fillText('1e'+exponent,left-6,tick+4);
+  }
+  ctx.textAlign='center';
+  for(let i=0;i<times.length;i+=width<530?20:10){
+    line(ctx,x(i),top,x(i),bottom);
+    ctx.fillText(times[i],x(i),bottom+19);
+  }
+  ctx.fillText('Time after shutoff (μs)',(left+right)/2,251);
+  ctx.strokeStyle='#036b76';
+  ctx.lineWidth=3;
+  ctx.beginPath();
+  current.forEach((amps,i)=>ctx.lineTo(x(i),y(amps)));
+  ctx.stroke();
+  ctx.strokeStyle='#bf5329';
+  ctx.lineWidth=1.6;
+  line(ctx,x(f),top,x(f),bottom,[4,3]);
+  ctx.fillStyle='#bf5329';
+  ctx.beginPath();
+  ctx.arc(x(f),y(current[f]),5.5,0,2*Math.PI);
+  ctx.fill();
+  ctx.strokeStyle='white';
+  ctx.stroke();
+  byId('reading').textContent=byId('clock').textContent+' · '+current[f].toExponential(2)+' A';
+  plot.onclick=event=>{
+    pause();
+    const fraction=(event.offsetX-left)/(right-left);
+    byId('time').value=Math.round(fraction*(times.length-1));
+    render();
+  };
+}
 const layered=()=>byId('model').value==='two';
 const value=id=>Number(byId(id).value);
 function line(c,x,y,X,Y,dash=[]){
@@ -239,6 +333,7 @@ function drawView(id,data,peak,decades){
     for(const x of [208,268]){
       ctx.beginPath();ctx.arc(x,top,5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#123';ctx.stroke();
     }
+    drawDirections(ctx,data,peak*10**(-decades));
   }
 }
 function render(){
@@ -250,26 +345,7 @@ function render(){
   byId('max').textContent=peak.toExponential(1);
   byId('key').textContent='Dotted line = map depth. White markers = transmitter. '+(layered()?'Gold line = interface. ':'')+(fixed?'Fixed logarithmic scale across times and models.':'Logarithmic scale follows each frame’s peak. Select Fixed scale to compare amplitudes.');
   for(const id of ['side','map']) drawView(id,frames[f],peak,decades);
-}
-function frequency(){
-  const c=byId('regime').getContext('2d'),sigma=value('upper'),eps=10*8.854e-12;
-  const fc=sigma/(2*Math.PI*eps);
-  c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,640,240);
-  c.font='14px system-ui';c.fillStyle='#123347';
-  const X=f=>65+55*(f-3),Y=s=>168-16*(s+6);
-  c.fillText('Current density per unit electric field (S/m)',12,16);
-  c.strokeStyle='#d1dce2';
-  for(let s=-6;s<=2;s+=2){line(c,65,Y(s),560,Y(s));c.fillText('1e'+s,15,Y(s)+5)}
-  for(let i=3;i<=12;i+=3)c.fillText('1e'+i,X(i)-10,203);
-  c.fillText('Frequency (Hz)',260,228);
-  c.lineWidth=2;c.strokeStyle='#006a72';
-  line(c,65,Y(Math.log10(sigma)),560,Y(Math.log10(sigma)));
-  c.fillStyle=c.strokeStyle;c.fillText('Conduction',76,Y(Math.log10(sigma))-6);
-  c.strokeStyle='#b5451b';const intercept=Math.log10(2*Math.PI*eps);
-  line(c,65,Y(3+intercept),560,Y(12+intercept));
-  c.fillStyle=c.strokeStyle;c.fillText('Displacement',402,34);
-  c.strokeStyle='#435d6c';line(c,X(Math.log10(fc)),34,X(Math.log10(fc)),186,[4,4]);
-  byId('cross').textContent='Equal currents at '+(fc/1e6).toFixed(1)+' MHz. Compare the two curves a decade below and above this frequency.';
+  drawDecay();
 }
 function pause(){
   clearInterval(timer);timer=null;byId('play').textContent='Play';
@@ -280,9 +356,9 @@ function run(){
   byId('topLabel').textContent=two?'Upper layer':'Conductivity';
   for(const id of ['bottomControl','depthControl']) byId(id).hidden=!two;
   byId('boundary').textContent=value('depth')+' m';
-  frames=simulate(value('upper'),two?value('lower'):value('upper'),value('depth'));
+  ({frames,receiver}=simulate(value('upper'),two?value('lower'):value('upper'),value('depth')));
   peaks=frames.map(frame=>Math.max(...frame));
-  frequency();render();
+  render();
 }
 for(const id of ['upper','lower']){
   for(const cond of [.02,.05,.1,.2,.5]) byId(id).add(new Option(cond.toFixed(2),cond));
@@ -303,6 +379,7 @@ byId('play').onclick=()=>{
 };
 byId('restart').onclick=()=>{pause();byId('time').value=0;render()};
 run();
+window.addEventListener('resize',drawDecay);
 </script>
 </body>
 </html>
