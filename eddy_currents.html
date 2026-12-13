@@ -33,7 +33,8 @@ details p{margin:12px 0}
 #decay{height:260px;cursor:crosshair}
 #reading{margin-left:auto;color:#a7421b}
 .direction{color:#173d51;font-size:14px;margin-top:6px}
-.direction b{font: bold 21px system-ui;vertical-align:middle}
+.direction b{display:inline-block;padding:1px 7px;border-radius:5px;background:#102d44;color:white}
+.direction .current{color:#75f7ff}
 [hidden]{display:none!important}
 @media(max-width:600px){main{padding:8px}section,details{padding:10px}.views{display:block}figure+figure{margin-top:12px}.controls{gap:8px}.playback{gap:6px}.playback input{order:4;flex-basis:100%}}
 </style>
@@ -58,10 +59,10 @@ details p{margin:12px 0}
 <output id="clock"></output>
 </div>
 <div class="views">
-<figure><figcaption>Vertical section · looking north</figcaption><canvas id="side" width="920" height="830" aria-label="Current density across the center of the transmitter"></canvas><div class="direction"><b>⊙</b> Toward you (south) &nbsp; <b>⊗</b> Away from you (north)</div></figure>
-<figure><figcaption>Map · <span id="mapDepth"></span> below ground</figcaption><canvas id="map" width="920" height="830" aria-label="Horizontal slice of circulating current"></canvas></figure>
+<figure><figcaption>Vertical section · looking north</figcaption><canvas id="side" width="920" height="830" aria-label="White magnetic field streamlines over current density in vertical section"></canvas><div class="direction"><b>→ B</b> White streamlines · magnetic field</div></figure>
+<figure><figcaption>Map · <span id="mapDepth"></span> below ground</figcaption><canvas id="map" width="920" height="830" aria-label="Cyan arrows show eddy current on the horizontal slice"></canvas><div class="direction"><b class="current">→ J</b> Cyan arrows · eddy current</div></figure>
 </div>
-<div class="scale"><strong>|J| (A/m²)</strong><output id="min"></output><div id="bar"></div><output id="max"></output><label><input type="checkbox" id="fixed"> Fixed scale</label></div>
+<div class="scale"><strong>Color in both views · |J| (A/m²)</strong><output id="min"></output><div id="bar"></div><output id="max"></output><label><input type="checkbox" id="fixed"> Fixed scale</label></div>
 <small id="key"></small>
 </section>
 <section>
@@ -70,7 +71,7 @@ details p{margin:12px 0}
 <small>Click the curve to inspect a time, or use the animation slider. The horizontal receiver at the loop center has an effective area of 1 m² and total resistance of 100 Ω. With negligible inductance, |I| = (NA/R) |dB<sub>z</sub>/dt|. Both axes are logarithmic.</small>
 </section>
 <details><summary>How to read and test the model</summary>
-<p>In the section, a dot shows current flowing toward you and a cross shows current flowing away. The dashed circle is the surface loop projected onto the map. The two white dots in section mark the wire. Arrows show counterclockwise current viewed from above. The dotted line marks the map slice. In a layered earth the solid line marks the interface.</p>
+<p>In the vertical section, follow the white arrows along the magnetic field B. The field points upward through the center of a counterclockwise current ring and returns around its outside. In the map, cyan arrows follow the eddy current J. Arrows indicate direction. The shared color scale gives current density. The dashed circle is the surface loop projected onto the map. The two white dots in section mark the wire. The dotted line marks the map slice. In a layered earth the solid line marks the interface.</p>
 <p>Pause at 20 μs with σ = 0.05 S/m. Increase σ to 0.20 S/m and advance to 80 μs. Compare the positions of the bright regions. Then set the upper layer to 0.05 S/m and the lower layer to 0.50 S/m. Move the interface from 20 to 80 m and compare the same times.</p>
 <p>The solver separates a circular loop field into radial Bessel modes, diffuses each mode vertically with an implicit finite-volume step and matches it to insulating air. Permeability is μ₀ throughout. The plotted magnitude is |σE| at cell centers. The simulation assumes horizontal layers, an instantaneous shutoff and no displacement current. Use it to compare patterns. Near-wire peaks depend on grid spacing and the spreading current may extend outside the view.</p>
 </details>
@@ -111,6 +112,9 @@ function simulate(top,bottom,boundary) {
   const down=widths.map((w,i)=>i===count-1 ? 0 : 2/(w+widths[i+1]));
   const receiver=vector(times.length);
   const frames=times.map(()=>vector(rows*cols));
+  const potentials=times.map(()=>vector(rows*cols));
+  const magneticDiagonal=vector(count);
+  const potential=vector(count);
   const diagonal=vector(count);
   const field=vector(count);
   for(const {k,radial,source} of modes) {
@@ -118,6 +122,13 @@ function simulate(top,bottom,boundary) {
     // Eliminate the surface value using the air boundary dE/dz = k E.
     const air=1+k*dz/2;
     up[0]=k/air;
+    // Ampere's law for each azimuthal vector potential mode:
+    // (-d²/dz² + k²) A_phi = mu J_phi, with the same insulating air boundary.
+    // Factor once per k. The field below is E_phi and mass includes mu*sigma.
+    for(let i=0;i<count;i++){
+      const pivot=up[i]+down[i]+k*k*widths[i];
+      magneticDiagonal[i]=1/(i===0 ? pivot : pivot-up[i]*down[i-1]*magneticDiagonal[i-1]);
+    }
     field.fill(0);
     field[0]=mu*source/(air*mass[0]);
     let time=0;
@@ -140,18 +151,26 @@ function simulate(top,bottom,boundary) {
       // At r = 0, curl(E)_z = sum k E_k since J1(kr) approaches kr/2.
       // Recover the surface value from the first cell using the air boundary.
       receiver[f]+=k*field[0]/air;
+      potential[0]=mass[0]*field[0]*magneticDiagonal[0];
+      for(let i=1;i<count;i++)
+        potential[i]=(mass[i]*field[i]+up[i]*potential[i-1])*magneticDiagonal[i];
+      for(let i=count-2;i>=0;i--)
+        potential[i]+=down[i]*magneticDiagonal[i]*potential[i+1];
       let largest=0;
       for(let z=0;z<rows;z++){
         const current=sigma[z]*field[z];
         largest=Math.max(largest,Math.abs(current));
-        if(Math.abs(current)<1e-15) continue;
+        if(Math.abs(current)<1e-15 && Math.abs(potential[z])<1e-22) continue;
         const offset=z*cols;
-        for(let r=1;r<cols;r++) frames[f][offset+r]+=current*radial[r];
+        for(let r=1;r<cols;r++){
+          frames[f][offset+r]+=current*radial[r];
+          potentials[f][offset+r]+=potential[z]*radial[r];
+        }
       }
       if(largest<1e-16) break;
     }
   }
-  return {frames,receiver};
+  return {frames,receiver,potentials};
 }
 
 const colors=['0c203a','16547d','109899','a3d976','ffdf66','ff7b42'].map(hex=>[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)));
@@ -159,47 +178,88 @@ const palette=Array.from({length:256},(_,i)=>{
   const pos=i/51, j=Math.min(4,Math.floor(pos));
   return colors[j].map((c,d)=>Math.round(c+(pos-j)*(colors[j+1][d]-c)));
 });
-let frames,peaks,timer,receiver;
+let frames,peaks,timer,receiver,potentials;
 const effectiveArea=1; // square meters
 const resistance=100; // ohms, including coil and load
 
-function drawDirections(ctx,data,threshold){
-  // Looking north: the western limb flows south toward the viewer.
-  // Follow the brightest visible part of each limb as the ring spreads.
-  const candidates=[];
+// Curl of A_phi with depth increasing downward. By symmetry B_r vanishes
+// on the axis and B_up there tends to twice the radial derivative of A_phi.
+function magneticSection(a){
+  const radial=vector(a.length), upward=vector(a.length);
   for(let z=0;z<rows;z++){
-    let r=0;
-    for(let j=1;j<=85;j++){
-      if(data[z*cols+j]>data[z*cols+r]) r=j;
+    const above=Math.max(z-1,0), below=Math.min(z+1,rows-1);
+    for(let r=0;r<=91;r++){
+      const i=z*cols+r;
+      radial[i]=(a[below*cols+r]-a[above*cols+r])/((below-above)*dz);
+      upward[i]=r===0 ? 2*a[i+1]/dz :
+        ((r+1)*a[i+1]-(r-1)*a[i-1])/(2*r*dz);
     }
-    const strength=data[z*cols+r];
-    if(strength>threshold) candidates.push({r,z,strength});
   }
-  candidates.sort((a,b)=>b.strength-a.strength);
-  const marked=[];
+  return {radial,upward};
+}
+
+function drawMagneticField(ctx,a){
+  const {radial,upward}=magneticSection(a);
+  // Integrate on the eastern half and reflect across the loop axis.
+  // One pixel represents 1 m horizontally and 0.5 m vertically.
+  function direction(x,y){
+    const r=Math.abs(x)/dz, z=Math.max(0,Math.min(rows-1,y/(2*dz)-0.5));
+    const i=Math.floor(z)*cols+Math.floor(r);
+    const j=Math.min(i+cols,(rows-1)*cols+Math.floor(r));
+    const u=r%1, v=z%1;
+    function interpolate(data){
+      return (1-v)*((1-u)*data[i]+u*data[i+1])+v*((1-u)*data[j]+u*data[j+1]);
+    }
+    const dx=Math.sign(x)*interpolate(radial), dy=-2*interpolate(upward);
+    const length=Math.hypot(dx,dy);
+    return [dx/length,dy/length];
+  }
+  const occupied=new Set();
+  const cell=(x,y)=>Math.floor(x/12)+32*Math.floor(y/12);
+  function trace(x,y,step){
+    const points=[];
+    for(let n=0;n<400;n++){
+      if(!(x>=0 && x<=180 && y>=0 && y<=360) || occupied.has(cell(x,y))) break;
+      points.push([x,y]);
+      const [dx,dy]=direction(x,y);
+      const [mx,my]=direction(x+step*dx/2,y+step*dy/2);
+      x+=step*mx;
+      y+=step*my;
+      if(n>12 && Math.hypot(x-points[0][0],y-points[0][1])<2) break;
+    }
+    return points;
+  }
   ctx.save();
-  ctx.lineWidth=2;
-  for(const {r,z,strength} of candidates){
-    if(strength<0.08*candidates[0].strength) break;
-    const y=Math.max(32,14+4*z+2);
-    if(marked.some(other=>Math.abs(other-y)<40)) continue;
-    marked.push(y);
-    for(const sign of [-1,1]){
-      const x=238+sign*r*dz;
-      ctx.fillStyle='white';
-      ctx.strokeStyle='#09233c';
-      ctx.beginPath();
-      ctx.arc(x,y,8,0,2*Math.PI);
-      ctx.fill();
-      ctx.stroke();
-      if(sign<0){
-        ctx.fillStyle='#09233c';
+  ctx.translate(238,14);
+  ctx.beginPath();
+  ctx.rect(-180,0,360,360);
+  ctx.clip();
+  ctx.strokeStyle='rgba(255,255,255,.86)';
+  ctx.fillStyle='white';
+  ctx.shadowColor='#122537';
+  ctx.shadowBlur=3;
+  ctx.lineWidth=1.15;
+  for(let x=0;x<180;x+=18){
+    for(let y=9;y<360;y+=18){
+      if(occupied.has(cell(x,y))) continue;
+      const points=trace(x,y,-2).reverse();
+      points.pop();
+      points.push(...trace(x,y,2));
+      if(points.length<16) continue;
+      for(const [px,py] of points) occupied.add(cell(px,py));
+      for(const sign of x===0 ? [1] : [-1,1]){
         ctx.beginPath();
-        ctx.arc(x,y,3,0,2*Math.PI);
-        ctx.fill();
-      }else{
-        line(ctx,x-3.6,y-3.6,x+3.6,y+3.6);
-        line(ctx,x-3.6,y+3.6,x+3.6,y-3.6);
+        for(const [px,py] of points) ctx.lineTo(sign*px,py);
+        ctx.stroke();
+        for(let i=Math.min(24,Math.floor(points.length/2));i<points.length-2;i+=45){
+          const [px,py]=points[i];
+          const [dx,dy]=direction(px,py);
+          ctx.beginPath();
+          ctx.moveTo(sign*(px+4*dx),py+4*dy);
+          ctx.lineTo(sign*(px-4*dx+3*dy),py-4*dy-3*dx);
+          ctx.lineTo(sign*(px-4*dx-3*dy),py-4*dy+3*dx);
+          ctx.fill();
+        }
       }
     }
   }
@@ -312,7 +372,8 @@ function drawView(id,data,peak,decades){
     ctx.translate(238,194);
     ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(0,0,radius,0,2*Math.PI);ctx.stroke();ctx.setLineDash([]);
     if(data[level*cols+ring]>peak*10**(-decades)){
-      ctx.shadowColor='#123';ctx.shadowBlur=4;
+      ctx.strokeStyle='#75f7ff';ctx.lineWidth=2.6;
+      ctx.shadowColor='#082233';ctx.shadowBlur=5;
       for(let n=0;n<6;n++){
         ctx.rotate(Math.PI/3);
         const r=ring*dz;
@@ -322,8 +383,12 @@ function drawView(id,data,peak,decades){
     }
     ctx.shadowBlur=0;
   }else{
+    drawMagneticField(ctx,potentials[value('time')]);
     if(layered()){
       const y=top+value('depth')*2;
+      ctx.fillStyle='#102d44';
+      ctx.fillRect(left,y-21,84,42);
+      ctx.fillStyle='white';
       ctx.strokeStyle='#f8ca74';line(ctx,left,y,left+size,y);
       ctx.fillText(value('upper')+' S/m',left+44,y-6);
       ctx.fillText(value('lower')+' S/m',left+44,y+16);
@@ -333,7 +398,7 @@ function drawView(id,data,peak,decades){
     for(const x of [208,268]){
       ctx.beginPath();ctx.arc(x,top,5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#123';ctx.stroke();
     }
-    drawDirections(ctx,data,peak*10**(-decades));
+
   }
 }
 function render(){
@@ -356,7 +421,7 @@ function run(){
   byId('topLabel').textContent=two?'Upper layer':'Conductivity';
   for(const id of ['bottomControl','depthControl']) byId(id).hidden=!two;
   byId('boundary').textContent=value('depth')+' m';
-  ({frames,receiver}=simulate(value('upper'),two?value('lower'):value('upper'),value('depth')));
+  ({frames,receiver,potentials}=simulate(value('upper'),two?value('lower'):value('upper'),value('depth')));
   peaks=frames.map(frame=>Math.max(...frame));
   render();
 }
