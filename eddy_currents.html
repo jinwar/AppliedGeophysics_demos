@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eddy currents after shutoff · Applied Geophysics II</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f6;color:#123347;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1140px;margin:auto;padding:20px}
+h1,h2,p{margin:0 0 10px}
+h1{font-size:clamp(23px,3vw,34px);letter-spacing:-.04em}
+h2,summary{font-size:18px;font-weight:650}
+section,details{background:white;border:1px solid #cddbe1;border-radius:14px;padding:16px;margin:12px 0}
+.controls,.views,.playback,.scale{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.controls label{flex:1;min-width:140px}
+label,small{font-size:14px}
+output{font-variant-numeric:tabular-nums;font-weight:650;color:#075e66}
+select,input[type=range]{width:100%}
+select,button{border:1px solid #aabec6;background:white;color:inherit;padding:8px;border-radius:7px;font:inherit;cursor:pointer}
+button:first-child{background:#096671;color:white;min-width:80px}
+input,summary{cursor:pointer;accent-color:#007986}
+.views{align-items:start;gap:18px;margin-top:14px}
+figure{flex:1;margin:0;min-width:0}
+figcaption{font-weight:650;margin-bottom:4px}
+canvas{width:100%;display:block}
+.playback input{flex:1;min-width:100px}
+.playback output{min-width:100px}
+.scale{font-size:14px;margin-top:10px}
+#bar{flex:1;min-width:85px;height:12px;border-radius:4px;background:linear-gradient(90deg,#0c203a,#16547d,#109899,#a3d976,#ffdf66,#ff7b42)}
+small{color:#435d6c}
+details p{margin:12px 0}
+#equations{background:#eef6f6;padding:12px;font:18px/1.8 Georgia,serif}
+#regime{max-width:730px}
+[hidden]{display:none!important}
+@media(max-width:600px){main{padding:8px}section,details{padding:10px}.views{display:block}figure+figure{margin-top:12px}.controls{gap:8px}.playback{gap:6px}.playback input{order:4;flex-basis:100%}}
+</style>
+</head>
+<body>
+<main>
+<h1>Eddy currents after shutoff</h1>
+<p>A 1 A current in a circular loop of radius 30 m switches off at time zero. Follow the induced current through the ground.</p>
+<section>
+<div class="controls">
+<label>Earth model<select id="model"><option value="one">Uniform earth</option><option value="two">Two layers</option></select></label>
+<label><span id="topLabel">Conductivity</span> (S/m)<select id="upper"></select></label>
+<label id="bottomControl" hidden>Lower layer (S/m)<select id="lower"></select></label>
+<label id="depthControl" hidden>Interface <output id="boundary"></output><input id="depth" type="range" min="10" max="140" step="10" value="40"></label>
+<label>Map depth <output id="mapLabel"></output><input type="range" id="slice" min="1" max="179" step="2" value="9"></label>
+</div>
+</section>
+<section>
+<div class="playback">
+<button id="play">Play</button><button id="restart">Restart</button>
+<input id="time" type="range" min="0" max="80" value="20" aria-label="Time after shutoff, logarithmic">
+<output id="clock"></output>
+</div>
+<div class="views">
+<figure><figcaption>Vertical section · depth in meters</figcaption><canvas id="side" width="920" height="830" aria-label="Current density across the center of the transmitter"></canvas></figure>
+<figure><figcaption>Map · <span id="mapDepth"></span> below ground</figcaption><canvas id="map" width="920" height="830" aria-label="Horizontal slice of circulating current"></canvas></figure>
+</div>
+<div class="scale"><strong>|J| (A/m²)</strong><output id="min"></output><div id="bar"></div><output id="max"></output><label><input type="checkbox" id="fixed"> Fixed scale</label></div>
+<small id="key"></small>
+</section>
+<details id="physics"><summary>When does diffusion give way to waves?</summary>
+<p>In a uniform, linear medium away from the transmitter, Maxwell’s equations and Ohm’s law give</p>
+<div id="equations">
+∇ · B = 0 &nbsp; &nbsp; ∇ · D = ρ<sub>free</sub><br>
+∇ × E = −∂B/∂t &nbsp; &nbsp; ∇ × H = J + ∂D/∂t<br>
+J = σE &nbsp; &nbsp; D = εE &nbsp; &nbsp; B = μH<br>
+∇²B = μσ ∂B/∂t + με ∂²B/∂t²
+</div>
+<p>For a sinusoidal field, conduction current has amplitude σ|E| and displacement current has amplitude 2πfε|E|. The curves cross at f = σ/(2πε). This comparison uses the upper conductivity and a constant relative permittivity of 10.</p>
+<canvas id="regime" width="1280" height="480" aria-label="Conduction and displacement current per unit electric field versus frequency"></canvas>
+<p id="cross"></p>
+<p>At low frequency the first time derivative dominates, giving diffusion. At high frequency the second derivative dominates and the field propagates as a damped wave. The animation uses the diffusion approximation. A transient contains many frequencies.</p>
+</details>
+<details><summary>How to read and test the model</summary>
+<p>The dashed circle is the surface loop projected onto the map. The two white dots in section mark the wire. Arrows show counterclockwise current viewed from above. The dotted line marks the map slice. In a layered earth the solid line marks the interface.</p>
+<p>Pause at 20 μs with σ = 0.05 S/m. Increase σ to 0.20 S/m and advance to 80 μs. Compare the positions of the bright regions. Then set the upper layer to 0.05 S/m and the lower layer to 0.50 S/m. Move the interface from 20 to 80 m and compare the same times.</p>
+<p>The solver separates a circular loop field into radial Bessel modes, diffuses each mode vertically with an implicit finite-volume step and matches it to insulating air. Permeability is μ₀ throughout. The plotted magnitude is |σE| at cell centers. The simulation assumes horizontal layers, an instantaneous shutoff and no displacement current. Use it to compare patterns. Near-wire peaks depend on grid spacing and the spreading current may extend outside the view.</p>
+</details>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const mu = 4e-7*Math.PI;
+const radius = 30;
+const times = Array.from({length:81}, (_,i) => 5 * 2**(i/10));
+const dz = 2;
+const rows = 90;
+const cols = 129;
+const widths = Array.from({length:140}, (_,i) => i<rows ? dz : dz*1.1**(i-rows+1));
+const count = widths.length;
+const vector = size => new Float64Array(size);
+
+// J1(x) = mean(cos(theta) sin(x cos(theta))) on [0, pi].
+// Tabulate once. Midpoint quadrature resolves every argument in the view.
+const cosines = Array.from({length:256}, (_,i)=>Math.cos(Math.PI*(i+.5)/256));
+function bessel(x) {
+  let sum=0;
+  for (const c of cosines) sum+=c*Math.sin(x*c);
+  return sum/cosines.length;
+}
+const dk=.003;
+const modes=Array.from({length:500},(_,m)=>{
+  const k=(m+.5)*dk;
+  const radial=vector(cols);
+  for(let r=1;r<cols;r++) radial[r]=bessel(k*r*dz);
+  return {k, radial, source:radius*k*dk*radial[radius/dz]};
+});
+
+function simulate(top,bottom,boundary) {
+  const sigma=widths.map((_,i)=>i*dz<boundary ? top : bottom);
+  const mass=widths.map((width,i)=>mu*sigma[i]*width);
+  const up=widths.map((w,i)=>i===0 ? 0 : 2/(w+widths[i-1]));
+  const down=widths.map((w,i)=>i===count-1 ? 0 : 2/(w+widths[i+1]));
+  const frames=times.map(()=>vector(rows*cols));
+  const diagonal=vector(count);
+  const field=vector(count);
+  for(const {k,radial,source} of modes) {
+    // The step in source current injects a surface impulse in E_phi.
+    // Eliminate the surface value using the air boundary dE/dz = k E.
+    const air=1+k*dz/2;
+    up[0]=k/air;
+    field.fill(0);
+    field[0]=mu*source/(air*mass[0]);
+    let time=0;
+    for(let f=0;f<times.length;f++){
+      const target=times[f]*1e-6;
+      const steps=f===0 ? 24 : 3;
+      const dt=(target-time)/steps;
+      time=target;
+      // Backward Euler, tridiagonal factorization reused within each frame.
+      for(let i=0;i<count;i++){
+        const pivot=mass[i]/dt+up[i]+down[i]+k*k*widths[i];
+        diagonal[i]=1/(i===0 ? pivot : pivot-up[i]*down[i-1]*diagonal[i-1]);
+      }
+      for(let step=0;step<steps;step++){
+        field[0]*=mass[0]/dt*diagonal[0];
+        for(let i=1;i<count;i++)
+          field[i]=(field[i]*mass[i]/dt+up[i]*field[i-1])*diagonal[i];
+        for(let i=count-2;i>=0;i--) field[i]+=down[i]*diagonal[i]*field[i+1];
+      }
+      let largest=0;
+      for(let z=0;z<rows;z++){
+        const current=sigma[z]*field[z];
+        largest=Math.max(largest,Math.abs(current));
+        if(Math.abs(current)<1e-15) continue;
+        const offset=z*cols;
+        for(let r=1;r<cols;r++) frames[f][offset+r]+=current*radial[r];
+      }
+      if(largest<1e-16) break;
+    }
+  }
+  return frames;
+}
+
+const colors=['0c203a','16547d','109899','a3d976','ffdf66','ff7b42'].map(hex=>[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)));
+const palette=Array.from({length:256},(_,i)=>{
+  const pos=i/51, j=Math.min(4,Math.floor(pos));
+  return colors[j].map((c,d)=>Math.round(c+(pos-j)*(colors[j+1][d]-c)));
+});
+let frames,peaks,timer;
+const layered=()=>byId('model').value==='two';
+const value=id=>Number(byId(id).value);
+function line(c,x,y,X,Y,dash=[]){
+  c.setLineDash(dash);
+  c.beginPath(); c.moveTo(x,y); c.lineTo(X,Y); c.stroke(); c.setLineDash([]);
+}
+function drawView(id,data,peak,decades){
+  const plan=id==='map';
+  const ctx=byId(id).getContext('2d');
+  ctx.setTransform(2,0,0,2,0,0);
+  ctx.clearRect(0,0,460,415);
+  const size=360, left=58, top=14;
+  const tile=document.createElement('canvas');
+  tile.width=tile.height=size;
+  const paint=tile.getContext('2d');
+  const pixels=paint.createImageData(size,size);
+  const level=(value('slice')-1)/2;
+  let ring=0;
+  for(let r=1;r<90;r++) if(data[level*cols+r]>data[level*cols+ring]) ring=r;
+  for(let y=0;y<size;y++){
+    const row=plan ? level : Math.max(0,(y-1.5)/4);
+    const z=Math.floor(row);
+    for(let x=0;x<size;x++){
+      const distance=Math.hypot(x-179.5,plan ? y-179.5 : 0)/2;
+      const r=Math.floor(distance);
+      const idx=z*cols+r;
+      const mix=distance-r;
+      let j=data[idx]*(1-mix)+data[idx+1]*mix;
+      if(!plan && z<rows-1){
+        const next=data[idx+cols]*(1-mix)+data[idx+cols+1]*mix;
+        j+=(row-z)*(next-j);
+      }
+      const scale=1+Math.log10(Math.max(1e-30,j)/peak)/decades;
+      const color=palette[Math.max(0,Math.min(255,Math.round(255*scale)))];
+      const p=4*(y*size+x);
+      pixels.data[p]=color[0]; pixels.data[p+1]=color[1];
+      pixels.data[p+2]=color[2]; pixels.data[p+3]=255;
+    }
+  }
+  paint.putImageData(pixels,0,0);
+  ctx.drawImage(tile,left,top);
+  ctx.font='13px system-ui'; ctx.fillStyle='#264357';ctx.textAlign='center';
+  for(let i=0;i<=6;i++){
+    ctx.fillText(i*60-180,left+i*60,391);
+    ctx.textAlign='right';
+    ctx.fillText(plan ? 180-i*60 : 30*i,left-8,top+i*60+4);
+    ctx.textAlign='center';
+  }
+  ctx.fillText('East offset (m)',238,411);
+  ctx.save();ctx.translate(14,194);ctx.rotate(-Math.PI/2);
+  ctx.fillText(plan?'North offset (m)':'Depth (m)',0,0);ctx.restore();
+  ctx.strokeStyle='#fff';ctx.fillStyle='#fff';ctx.lineWidth=1.6;
+  if(plan){
+    ctx.translate(238,194);
+    ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(0,0,radius,0,2*Math.PI);ctx.stroke();ctx.setLineDash([]);
+    if(data[level*cols+ring]>peak*10**(-decades)){
+      ctx.shadowColor='#123';ctx.shadowBlur=4;
+      for(let n=0;n<6;n++){
+        ctx.rotate(Math.PI/3);
+        const r=ring*dz;
+        ctx.beginPath();ctx.moveTo(r,9);ctx.lineTo(r,-9);
+        ctx.lineTo(r-4,-3);ctx.moveTo(r,-9);ctx.lineTo(r+4,-3);ctx.stroke();
+      }
+    }
+    ctx.shadowBlur=0;
+  }else{
+    if(layered()){
+      const y=top+value('depth')*2;
+      ctx.strokeStyle='#f8ca74';line(ctx,left,y,left+size,y);
+      ctx.fillText(value('upper')+' S/m',left+44,y-6);
+      ctx.fillText(value('lower')+' S/m',left+44,y+16);
+    }
+    ctx.strokeStyle='white';
+    line(ctx,left,top+value('slice')*2,left+size,top+value('slice')*2,[2,4]);
+    for(const x of [208,268]){
+      ctx.beginPath();ctx.arc(x,top,5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#123';ctx.stroke();
+    }
+  }
+}
+function render(){
+  const f=value('time'), fixed=byId('fixed').checked;
+  const peak=fixed?2e-2:peaks[f],decades=fixed?8:3;
+  byId('clock').textContent=Number(times[f].toPrecision(4))+' μs';
+  byId('mapDepth').textContent=byId('mapLabel').textContent=value('slice')+' m';
+  byId('min').textContent=(peak*10**(-decades)).toExponential(1);
+  byId('max').textContent=peak.toExponential(1);
+  byId('key').textContent='Dotted line = map depth. White markers = transmitter. '+(layered()?'Gold line = interface. ':'')+(fixed?'Fixed logarithmic scale across times and models.':'Logarithmic scale follows each frame’s peak. Select Fixed scale to compare amplitudes.');
+  for(const id of ['side','map']) drawView(id,frames[f],peak,decades);
+}
+function frequency(){
+  const c=byId('regime').getContext('2d'),sigma=value('upper'),eps=10*8.854e-12;
+  const fc=sigma/(2*Math.PI*eps);
+  c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,640,240);
+  c.font='14px system-ui';c.fillStyle='#123347';
+  const X=f=>65+55*(f-3),Y=s=>168-16*(s+6);
+  c.fillText('Current density per unit electric field (S/m)',12,16);
+  c.strokeStyle='#d1dce2';
+  for(let s=-6;s<=2;s+=2){line(c,65,Y(s),560,Y(s));c.fillText('1e'+s,15,Y(s)+5)}
+  for(let i=3;i<=12;i+=3)c.fillText('1e'+i,X(i)-10,203);
+  c.fillText('Frequency (Hz)',260,228);
+  c.lineWidth=2;c.strokeStyle='#006a72';
+  line(c,65,Y(Math.log10(sigma)),560,Y(Math.log10(sigma)));
+  c.fillStyle=c.strokeStyle;c.fillText('Conduction',76,Y(Math.log10(sigma))-6);
+  c.strokeStyle='#b5451b';const intercept=Math.log10(2*Math.PI*eps);
+  line(c,65,Y(3+intercept),560,Y(12+intercept));
+  c.fillStyle=c.strokeStyle;c.fillText('Displacement',402,34);
+  c.strokeStyle='#435d6c';line(c,X(Math.log10(fc)),34,X(Math.log10(fc)),186,[4,4]);
+  byId('cross').textContent='Equal currents at '+(fc/1e6).toFixed(1)+' MHz. Compare the two curves a decade below and above this frequency.';
+}
+function pause(){
+  clearInterval(timer);timer=null;byId('play').textContent='Play';
+}
+function run(){
+  pause();
+  const two=layered();
+  byId('topLabel').textContent=two?'Upper layer':'Conductivity';
+  for(const id of ['bottomControl','depthControl']) byId(id).hidden=!two;
+  byId('boundary').textContent=value('depth')+' m';
+  frames=simulate(value('upper'),two?value('lower'):value('upper'),value('depth'));
+  peaks=frames.map(frame=>Math.max(...frame));
+  frequency();render();
+}
+for(const id of ['upper','lower']){
+  for(const cond of [.02,.05,.1,.2,.5]) byId(id).add(new Option(cond.toFixed(2),cond));
+}
+byId('upper').value='0.05'; byId('lower').value='0.5';
+for(const id of ['upper','lower','model']) byId(id).onchange=run;
+byId('depth').oninput=run;
+byId('time').oninput=()=>{pause();render()};
+byId('slice').oninput=byId('fixed').onchange=render;
+byId('play').onclick=()=>{
+  if(timer){pause();return}
+  if(value('time')===80)byId('time').value=0;
+  byId('play').textContent='Pause';
+  timer=setInterval(()=>{
+    byId('time').value=value('time')+1;render();
+    if(value('time')===80)pause();
+  },100);
+};
+byId('restart').onclick=()=>{pause();byId('time').value=0;render()};
+run();
+</script>
+</body>
+</html>
