@@ -7,7 +7,7 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f1f5f6;color:#123347;font:16px/1.45 system-ui,sans-serif}
-main{max-width:1140px;margin:auto;padding:20px}
+main{max-width:1360px;margin:auto;padding:20px}
 h1,h2,p{margin:0 0 10px}
 h1{font-size:clamp(23px,3vw,34px);letter-spacing:-.04em}
 h2,summary{font-size:18px;font-weight:650}
@@ -36,33 +36,69 @@ details p{margin:12px 0}
 .direction b{display:inline-block;padding:1px 7px;border-radius:5px;background:#102d44;color:white}
 .direction .current{color:#75f7ff}
 [hidden]{display:none!important}
-@media(max-width:600px){main{padding:8px}section,details{padding:10px}.views{display:block}figure+figure{margin-top:12px}.controls{gap:8px}.playback{gap:6px}.playback input{order:4;flex-basis:100%}}
+.lab{display:grid;grid-template-columns:clamp(208px,18vw,244px) minmax(0,1fr);gap:16px;align-items:start}
+.panel{position:sticky;top:12px;margin:0;max-height:calc(100vh - 24px);overflow:auto}
+.panel .controls{display:grid;grid-template-columns:minmax(0,1fr)}
+.panel label{min-width:0}
+.panel select,.panel input[type=range]{display:block;margin:5px 0 0}
+.panel output{float:right}
+.playback{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid #d8e3e7;margin-top:14px;padding-top:14px}
+.playback label{grid-column:1/-1}
+.playback output,button:first-child{min-width:0}
+.plots>section:first-child,.views{margin-top:0}
+.plots{min-width:0}
+.scale{gap:10px}
+@media(max-width:960px){
+main{padding:8px}.lab{grid-template-columns:168px minmax(0,1fr);gap:8px}
+section,details{padding:10px}.panel{top:6px;max-height:calc(100vh - 12px)}
+.panel .controls,.views,.scale{gap:8px}
+.playback{margin-top:8px;padding-top:8px;gap:6px}
+select,button{padding:6px 3px;font-size:14px}
+figcaption,.direction,.scale,.panel label,small{font-size:13px}
+.scale strong{flex-basis:100%}
+.direction b{padding:1px 4px}
+h2{font-size:16px;margin-bottom:0}
+}
+@media(min-width:601px) and (max-width:760px){
+figcaption{min-height:2.9em}
+.direction b{display:table;margin-bottom:4px}
+}
+@media(max-width:600px){
+.lab,.views{display:block}.panel{position:static;max-height:none;margin-bottom:10px}
+.panel .controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+.playback{grid-template-columns:auto auto minmax(0,1fr);align-items:center}
+.playback label{grid-column:3;grid-row:1}
+button{padding:8px}
+figure+figure{margin-top:12px}
+}
 </style>
 </head>
 <body>
 <main>
 <h1>Eddy currents after shutoff</h1>
 <p>A 1 A current in a circular loop of radius 30 m switches off at time zero. Follow the induced current through the ground.</p>
-<section>
+<div class="lab">
+<section class="panel" aria-label="Simulation controls">
 <div class="controls">
 <label>Earth model<select id="model"><option value="one">Uniform earth</option><option value="two">Two layers</option></select></label>
 <label><span id="topLabel">Conductivity</span> (S/m)<select id="upper"></select></label>
 <label id="bottomControl" hidden>Lower layer (S/m)<select id="lower"></select></label>
 <label id="depthControl" hidden>Interface <output id="boundary"></output><input id="depth" type="range" min="10" max="140" step="10" value="40"></label>
 <label>Map depth <output id="mapLabel"></output><input type="range" id="slice" min="1" max="179" step="2" value="9"></label>
+<label><input type="checkbox" id="fixed"> Fixed scale</label>
 </div>
-</section>
-<section>
 <div class="playback">
 <button id="play">Play</button><button id="restart">Restart</button>
-<input id="time" type="range" min="0" max="80" value="20" aria-label="Time after shutoff, logarithmic">
-<output id="clock"></output>
+<label>Time <output id="clock"></output><input id="time" type="range" min="0" max="80" value="20" aria-label="Time after shutoff, logarithmic"></label>
 </div>
+</section>
+<div class="plots">
+<section>
 <div class="views">
 <figure><figcaption>Vertical section · looking north</figcaption><canvas id="side" width="920" height="830" aria-label="White magnetic field streamlines over current density in vertical section"></canvas><div class="direction"><b>→ B</b> White streamlines · magnetic field</div></figure>
 <figure><figcaption>Map · <span id="mapDepth"></span> below ground</figcaption><canvas id="map" width="920" height="830" aria-label="Cyan arrows show eddy current on the horizontal slice"></canvas><div class="direction"><b class="current">→ J</b> Cyan arrows · eddy current</div></figure>
 </div>
-<div class="scale"><strong>Color in both views · |J| (A/m²)</strong><output id="min"></output><div id="bar"></div><output id="max"></output><label><input type="checkbox" id="fixed"> Fixed scale</label></div>
+<div class="scale"><strong>Color in both views · |J| (A/m²)</strong><output id="min"></output><div id="bar"></div><output id="max"></output></div>
 <small id="key"></small>
 </section>
 <section>
@@ -75,6 +111,8 @@ details p{margin:12px 0}
 <p>Pause at 20 μs with σ = 0.05 S/m. Increase σ to 0.20 S/m and advance to 80 μs. Compare the positions of the bright regions. Then set the upper layer to 0.05 S/m and the lower layer to 0.50 S/m. Move the interface from 20 to 80 m and compare the same times.</p>
 <p>The solver separates a circular loop field into radial Bessel modes, diffuses each mode vertically with an implicit finite-volume step and matches it to insulating air. Permeability is μ₀ throughout. The plotted magnitude is |σE| at cell centers. The simulation assumes horizontal layers, an instantaneous shutoff and no displacement current. Use it to compare patterns. Near-wire peaks depend on grid spacing and the spreading current may extend outside the view.</p>
 </details>
+</div>
+</div>
 </main>
 <script>
 'use strict';
