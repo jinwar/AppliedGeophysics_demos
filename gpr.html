@@ -82,6 +82,59 @@ details p{max-width:90ch;margin-top:10px;line-height:1.6}
 @media(max-width:1030px){:root{--col:158px;--pad:11px}.lab{gap:10px;grid-template-columns:254px minmax(0,1fr)}.viz{gap:6px}main{padding:0 10px 20px}.actions{gap:5px}.brand svg{width:38px;height:38px}.heading h2{font-size:15px}}
 @media(max-width:840px){.lab{grid-template-columns:1fr}.plots{grid-row:1}aside{display:grid;grid-template-columns:1fr 1fr}aside section+section{border:0;border-left:1px solid var(--rule)}aside section:last-child{grid-column:1/-1;border-top:1px solid var(--rule)}header{padding:10px 0}#earth{height:170px}#scan,#trace{height:260px}}
 @media(max-width:575px){:root{--col:82px;--pad:9px}.viz.top{display:block}.top .heading{height:auto;margin-bottom:3px}#echoes{display:flex;gap:5px 12px;flex-wrap:wrap;max-height:76px}.echo{padding:2px 0;font-size:11px;gap:4px}.echo strong{font-size:11px}.top .times h2{display:none}.heading output{font-size:11px}.heading h2{font-size:14px}.hint{font-size:12px}#readout{font-size:10px}#traceTitle{display:block;line-height:1.1}.actions{width:100%}.actions select{flex:1;width:100px}.actions button,.actions select{font-size:12px;padding:4px 6px}.kicker{font-size:10px}h1{font-size:20px}.brand{gap:8px}.toggles{gap:9px}aside{display:block}aside section+section{border:0;border-top:1px solid var(--rule)}}
+.tabbar{display:flex;gap:5px;align-items:center;background:#dfe8ec;border-radius:10px;padding:4px;width:fit-content;max-width:100%}
+.tabbar button{display:flex;align-items:center;justify-content:center;gap:7px;border:0;padding:7px 16px;color:#426070;background:transparent;font-size:14px}
+.tabbar button[aria-selected=true]{background:#fff;color:#075f60;box-shadow:0 1px 4px #19344b21}
+.tabbar svg{flex:none;width:19px;height:19px}
+nav{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;margin:0 0 12px;gap:7px}
+#summary{font-size:13px;color:#465f70}
+#movie{background:#fff;border:1px solid var(--rule);border-radius:13px;padding:14px var(--pad)}
+#waveGrid{display:grid;grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);align-items:stretch;gap:22px}
+#waveGrid section{padding:0;border:0;min-width:0}
+#field{height:clamp(315px,min(42vw,54vh),620px);cursor:default;touch-action:auto}
+#signalPanel{display:flex;flex-direction:column;gap:8px}
+#signalBox{height:clamp(172px,26vh,320px);position:relative;flex:1 1 auto;min-height:172px}
+#signal{position:absolute;inset:0;height:100%;cursor:ew-resize}
+#movie h2{font-size:17px}
+#movie .heading{gap:10px;height:auto;min-height:28px;flex-wrap:wrap}
+.fieldkey{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px}
+.bipolar{display:inline-block;background:linear-gradient(to right,#63f7ff,#197ca2,#11263c,#db662a,#fff492);height:9px;border-radius:2px;width:90px}
+#timeNow{color:#075e66;font-size:17px;min-width:83px}
+#events{display:flex;flex-wrap:wrap;gap:6px;max-height:95px;overflow:auto;padding:2px}
+#events button{border-color:#d2dfe2;padding:6px 9px;display:flex;align-items:center;gap:7px;font-weight:500}
+#events button[aria-pressed=true]{border-color:#008477;background:#e7f6f3}
+#events b{font-weight:680}
+#events button i{width:9px;height:9px}
+#movie label{display:flex;gap:5px;align-items:center;cursor:pointer}
+#movie input[type=checkbox]{margin:0}
+#movie select{padding:5px}
+#fieldControls{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:4px}
+#fieldControls input{max-width:145px;margin:0}
+#fieldControls output{min-width:35px}
+#traceInfo{margin:2px 0}
+#player{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule);display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+#transport{display:flex;align-items:center;gap:5px}
+#transport button{min-width:35px;height:34px;padding:4px 9px}
+#transport #playWave{background:#00756f;border-color:#00756f;min-width:88px}
+#transport #playWave:hover{background:#035b59}
+#sliderBox{flex:1 1 180px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);white-space:nowrap}
+#sliderBox input{margin:0}
+#progress{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:22px 10px;background:#f2f7f8;border-radius:8px;margin-bottom:12px}
+#progress progress{accent-color:#00756f;max-width:160px}
+#waveNote{font-size:12px;color:var(--muted);margin-top:8px}
+@media(max-width:1000px){
+ #waveGrid{gap:14px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+ #movie h2{font-size:15px}.bipolar{width:55px}.fieldkey{font-size:11px}
+ #signalBox{min-height:155px}#movie{padding:10px}
+}
+@media(max-width:780px){
+ #waveGrid{grid-template-columns:1fr}#field{height:clamp(246px,67vw,400px)}
+ #signalBox{flex:none;height:175px}#signalPanel{gap:5px}
+ #sliderBox{flex-basis:100%;order:-1}#player{justify-content:space-between;gap:8px}
+ .tabbar{width:100%}.tabbar button{flex:1;padding:7px 4px;font-size:13px}
+ #summary{font-size:12px}#events button{font-size:12px}
+}
+@media(max-width:420px){.tabbar svg{display:none}#transport{gap:3px}#transport button{min-width:29px;padding:3px 5px}#transport #playWave{min-width:68px}.fieldkey{gap:3px}#player label{font-size:11px}}
 </style>
 <main>
 <header>
@@ -94,6 +147,14 @@ details p{max-width:90ch;margin-top:10px;line-height:1.6}
  <button id="reset">↺ Reset</button><button class="primary" id="export">↓ CSV</button>
  </div>
 </header>
+<nav aria-label="Lab views">
+ <div role="tablist" aria-label="GPR experiments" class="tabbar">
+  <button id="modelTab" role="tab" aria-selected="true" aria-controls="builder"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M1 4h20M1 16h20M1 19h20M1 13Q11 -1 21 13"/></svg>Model &amp; radargram</button>
+  <button id="movieTab" role="tab" aria-selected="false" aria-controls="propagation" tabindex="-1"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="4" r="2"/><path d="M6 6a5 5 0 0 0 10 0M2 9a9 9 0 0 0 18 0"/></svg>2D wave propagation</button>
+ </div>
+ <span id="summary"></span>
+</nav>
+<div id="builder" role="tabpanel" aria-labelledby="modelTab">
 <div class="lab">
 <aside aria-label="Model controls">
 <section>
@@ -177,6 +238,48 @@ details p{max-width:90ch;margin-top:10px;line-height:1.6}
 <p><b>Display.</b> Orange curves mark point arrivals and teal lines mark boundary times, even for weak or absent reflections. They predict timing independently of amplitude. The trace and grayscale clip at ±1 after gain. The CSV contains all ungained, signed traces in relative units. The time picker shows ungained amplitude.</p>
 <p>This ray model omits multiples, dispersion, frequency-dependent scattering, antenna patterns and finite pipe size. Frequency changes wavelet width and resolution. Highly conductive ground can violate the low-loss approximation, so amplitudes there are qualitative.</p>
 </details>
+</div>
+<div id="propagation" role="tabpanel" aria-labelledby="movieTab" hidden>
+ <div id="movie">
+  <div id="progress" role="status" hidden><span id="workMessage">Simulating the electric field…</span><progress id="percent" max="100" value="0"></progress><button id="cancelSim">Cancel</button></div>
+  <div id="waveGrid">
+   <section>
+    <div class="heading"><h2>Electric field Eᵧ</h2><span class="fieldkey">− Negative <i class="bipolar"></i> Positive +</span></div>
+    <canvas id="field" aria-label="Out-of-plane electric field in the selected subsurface model"></canvas>
+    <div id="fieldControls"><label for="sensitivity">Field gain</label><input type="range" id="sensitivity" min="0" max="3" step=".05" value="1.6"><output id="fieldMultiplier"></output><label><input type="checkbox" id="outlines" checked>Model outlines</label></div>
+   </section>
+   <section id="signalPanel">
+    <div class="heading"><h2>Recorded waveform</h2><output id="timeNow">0.00 ns</output></div>
+    <div id="signalBox"><canvas id="signal" aria-label="Receiver electric field versus time. Click or drag to seek."></canvas></div>
+    <div class="row bar" id="traceInfo"><label><input type="checkbox" id="compress" checked>Enhance weak echoes</label><output id="sampleValue"></output></div>
+    <div class="row"><h2>Predicted arrivals</h2><label><input type="checkbox" id="markers" checked>Show times</label></div>
+    <div id="events"></div>
+    <p class="hint">Select an arrival to pause at its predicted time. The vertical line marks the current time on the trace.</p>
+   </section>
+  </div>
+  <div id="player">
+   <div id="transport">
+    <button id="playWave" class="primary">▶ Play</button>
+    <button id="rewindWave" title="Restart" aria-label="Restart">↺</button>
+    <button id="prevWave" title="Previous frame" aria-label="Previous frame">❮</button>
+    <button id="nextWave" title="Next frame" aria-label="Next frame">❯</button>
+   </div>
+   <div id="sliderBox"><span id="startTime"></span><input id="waveTime" type="range" aria-label="Simulation time" min="0" max="1" step="1" value="0"><span id="endTime"></span></div>
+   <label>Speed <select id="rate"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+   <label><input type="checkbox" id="repeat" checked>Loop</label>
+  </div>
+  <p id="waveNote"></p>
+ </div>
+ <details>
+  <summary>How to read the animation</summary>
+  <p><b>Follow a pulse.</b> The transmitter and receiver share the surface location marked Tx/Rx. Change the antenna position, layers, pipes, frequency or recording window in the first tab. Return here to simulate the new model. The two views share the same geometry, with equal distance and depth scales in the animation.</p>
+  <p><b>Time zero</b> is the peak of the transmitted Ricker pulse. Playback starts just before zero to show its buildup. The trace samples the total electric field at the receiver, including the source pulse. The illustrative 3 ns coupling pulse in the radargram is specific to the first tab.</p>
+  <p><b>Look for the returning wave.</b> A pulse reflects and transmits at a layer boundary. A compact target scatters energy in many directions. The first tab predicts primary travel times using rays. Here a wave has finite duration, so an arrival marker can fall between peaks. Multiple reflections may appear too.</p>
+  <p><b>Amplitude.</b> Colors indicate the sign and strength of the electric field perpendicular to the section. Field gain changes only the image. The trace is normalized by its largest absolute amplitude. Enhance weak echoes compresses the vertical scale with a symmetric inverse hyperbolic sine function. Uncheck it for linear amplitude. The readout and CSV use linear values.</p>
+  <p><b>Numerical model.</b> A two-dimensional finite-difference time-domain calculation advances Eᵧ, Hₓ and H<sub>z</sub> in nonmagnetic layers with constant permittivity and conductivity. A line source excites the field. Absorbing boundaries surround the model. The uppermost layer extends into the absorber above the antenna, so there is no air wave or surface reflection. The trace represents the electric field in relative units, without instrument electronics.</p>
+  <p><b>Pipe approximation.</b> Each point becomes a small, smooth dielectric inclusion. A negative strength raises permittivity, a positive strength lowers it toward a minimum of 1, and zero removes the contrast. The inclusion is sized for the grid. Its scattering strength is qualitative and does not represent a measured pipe diameter or metal conductivity.</p>
+ </details>
+</div>
 </main>
 <script>
 'use strict';
@@ -427,6 +530,7 @@ function trace(){
  label(c,w<120?'Amp.':'Amplitude × gain',mid,h-6,'center',ink,w<150?11:12,true);
 }
 function draw(){
+ summary();if($('builder').hidden)return;
  const x=pos(ix).toFixed(4).replace(/(\.\d\d)0+$/,'$1')+' m';
  $('location').textContent='Antenna x = '+x;$('traceX').textContent='x = '+x;
  const echoHTML=[...syn.events].sort((a,b)=>a.t[ix]-b.t[ix]).map(e=>{
@@ -466,8 +570,10 @@ function controls(){
 }
 function update(){hover=null;controls();refresh()}
 function reset(){
+ const waveActive=$('builder').hidden;
  m=example($('preset').selectedIndex);li=pi=0;ix=station(0);gain=1.5;
  $('guides').checked=false;$('rays').checked=true;update();
+ if(waveActive){cacheKey='';simulateField()}
 }
 $('preset').onchange=$('reset').onclick=reset;
 $('addLayer').onclick=()=>{
@@ -575,6 +681,7 @@ for(const id of ['earth','scan','trace']){
  };
 }
 $('export').onclick=()=>{
+ if($('builder').hidden){saveTrace();return}
  const lines=['time_ns,'+Array.from({length:N},(_,i)=>'x_'+pos(i).toFixed(4)+'_m').join(',')];
  for(let j=0;j<syn.nt;j++){
   const row=Array.from(syn.data.subarray(j*N,(j+1)*N),a=>a===0?'0':a.toPrecision(6));
@@ -584,7 +691,372 @@ $('export').onclick=()=>{
  link.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));
  link.download='gpr_radargram.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 };
+// GPR wave solver. Runs in a worker, using meters and nanoseconds.
+function waveSolve(input, emit){
+ const {layers,points,x,frequency,end}=input;
+ const v=k=>.30/Math.sqrt(k);
+ const vmin=Math.min(...layers.map(l=>v(l.k)));
+ const freq=frequency/1000;
+ // Use integral multiples of 4 by 3 cells. Align the transmitter to a node.
+ const density=Math.max(48,Math.ceil(Math.max(11*freq/vmin,Math.min(144,14*freq/vmin))/8)*8);
+ const dx=1/density, f=freq;
+ const pad=24, nx=4*density+1+2*pad, nz=3*density+1+2*pad;
+ const center=Math.round((x+2)*density);
+ const startX=x-center*dx, source=pad*nx+center+pad;
+ const cells=nx*nz, k=new Float32Array(cells),sig=new Float32Array(cells);
+ let vmax=0;
+ for(let j=0;j<nz;j++){
+  const z=(j-pad)*dx;
+  const l=layers.find(l=>l.base>z+1e-8)||layers.at(-1);
+  k.fill(l.k,j*nx,(j+1)*nx);sig.fill(l.sigma,j*nx,(j+1)*nx);
+  vmax=Math.max(vmax,v(l.k));
+ }
+ // Resolve a line target in section with a small, smooth dielectric contrast.
+ const radius=Math.max(1.4*dx,Math.min(.018,vmin/(9*f)));
+ for(const p of points){
+  if(!p.a)continue;
+  const xc=(p.x-startX)*density+pad,zc=pad+p.z*density,rd=radius*density;
+  const span=Math.ceil(3*rd);
+  for(let j=Math.max(0,Math.floor(zc)-span);j<=Math.min(nz-1,Math.ceil(zc)+span);j++)
+   for(let i=Math.max(0,Math.floor(xc)-span);i<=Math.min(nx-1,Math.ceil(xc)+span);i++){
+    const q=j*nx+i;
+    const weight=Math.exp(-.5*((i-xc)**2+(j-zc)**2)/(rd*rd));
+    k[q]=Math.max(1,Math.min(330,k[q]*Math.exp(-1.45*p.a*weight)));
+    vmax=Math.max(vmax,v(k[q]));
+   }
+ }
+ const dt=.5*dx/vmax, pre=Math.ceil(1.6/(f*dt)), steps=Math.ceil(end/dt);
+ // Staggered fourth-order curl, second-order leapfrog in time. The magnetic
+ // components are scaled so the spatial stencil carries the factor 1/24.
+ const decay=new Float32Array(cells),coef=new Float32Array(cells);
+ for(let q=0;q<cells;q++){
+  const loss=.5*dt*sig[q]/(8.8541878*k[q]);
+  decay[q]=(1-loss)/(1+loss);
+  coef[q]=(v(k[q])*dt/dx)**2/(576*(1+loss));
+ }
+ // Convolutional perfectly matched layers. Only the boundary strips need memory.
+ function absorbingStrip(xAxis){
+  const count=xAxis?nx:nz,lines=xAxis?nz:nx;
+  const step=xAxis?1:nx,row=xAxis?nx:1;
+  const width=pad-2, nc=2*width*lines;
+  const mag=new Float32Array(nc),elec=new Float32Array(nc);
+  const cm=new Float32Array(nc),ce=new Float32Array(nc),indices=new Int32Array(nc);
+  let n=0;
+  for(let j=2;j<lines-2;j++)for(let side=0;side<2;side++)for(let i=2;i<pad;i++){
+   const q=row*j+(side?count-1-i:i)*step;
+   const attenuation=1.6*vmax*dt/dx;
+   indices[n]=q;
+   cm[n]=Math.exp(-attenuation*((pad-i+(side ? .5 : -.5))/width)**3);
+   ce[n]=Math.exp(-attenuation*((pad-i)/width)**3);
+   n++;
+  }
+  return function absorb(field,out,electric){
+   const memory=electric?elec:mag, c=electric?ce:cm;
+   for(let j=0;j<n;j++){
+    const q=indices[j],i=electric?q-step:q;
+    const grad=27*(field[i+step]-field[i])-(field[i+step+step]-field[i-step]);
+    const psi=c[j]*memory[j]+(c[j]-1)*grad;
+    memory[j]=psi;out[q]+=electric?coef[q]*psi:psi;
+   }
+  };
+ }
+ const absorbX=absorbingStrip(true),absorbZ=absorbingStrip(false);
+ const now=new Float32Array(cells),gx=new Float32Array(cells),gz=new Float32Array(cells);
+ const recorded=new Float32Array(steps+pre+1);
+ // Keep playback bounded even for long records. Store signed, compressed snapshots.
+ const stride=Math.max(1,Math.floor(1/(12*f*dt)));
+ const nFrames=Math.ceil((steps+pre)/stride)+1;
+ const scale=Math.min(density,96,Math.floor(Math.sqrt(6600000/nFrames))),w=4*scale+1,h=3*scale+1;
+ const indices=new Int32Array(w*h),frames=new Int8Array(w*h*nFrames);
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+  const sx=Math.round((i/scale-2-startX)*density);
+  indices[j*w+i]=(pad+Math.round(j*density/scale))*nx+pad+sx;
+ }
+ let peak=0,frame=0;
+ const framePeaks=new Float32Array(nFrames);
+ const nextUpdate=Math.max(1,Math.floor((steps+pre)/60));
+ for(let step=-pre;step<=steps;step++){
+  for(let j=2;j<nz-2;j++){
+   const limit=(j+1)*nx-2;
+   for(let q=j*nx+2;q<limit;q++){
+    gx[q]+=27*(now[q+1]-now[q])-(now[q+2]-now[q-1]);
+    gz[q]+=27*(now[q+nx]-now[q])-(now[q+2*nx]-now[q-nx]);
+   }
+  }
+  absorbX(now,gx,false);absorbZ(now,gz,false);
+  for(let j=2;j<nz-2;j++){
+   const limit=(j+1)*nx-2;
+   for(let q=j*nx+2;q<limit;q++){
+    const div=27*(gx[q]-gx[q-1]+gz[q]-gz[q-nx])
+     -(gx[q+1]-gx[q-2]+gz[q+nx]-gz[q-2*nx]);
+    now[q]=decay[q]*now[q]+coef[q]*div;
+   }
+  }
+  absorbX(gx,now,true);absorbZ(gz,now,true);
+  const r2=(Math.PI*f*step*dt)**2;
+  now[source]+=(1-2*r2)*Math.exp(-r2)*dt*f;
+  recorded[step+pre]=now[source];peak=Math.max(peak,Math.abs(now[source]));
+  if((step+pre)%stride===0||step===steps){
+   const base=frame++*indices.length;
+   framePeaks[frame-1]=peak;
+   const norm=1/(peak||1);
+   for(let j=0;j<indices.length;j++){
+    const val=now[indices[j]]*norm;
+    frames[base+j]=Math.max(-127,Math.min(127,Math.round(127*Math.cbrt(val))));
+   }
+  }
+  if((step+pre)%nextUpdate===0)emit(Math.floor(100*(step+pre)/(steps+pre)));
+ }
+ if(!Number.isFinite(peak)||peak===0)throw Error('Numerical range exceeded.');
+ return {nx,nz,dx,dt,pre,stride,w,h,nFrames,frames,framePeaks,recorded,peak,steps,radius,fMHz:f*1000};
+}
+// End GPR wave solver.
+
+// Synchronize the finite-difference result with this station of the editable model.
+let movie=null,worker=null,cacheKey='',playing=false,playHandle=0,frame=0,playPos=0,previousTime=0;
+let picks=[],bounds=null,bitmap=null;
+const mapImage=document.createElement('canvas'),mapCtx=mapImage.getContext('2d');
+function summary(){
+ $('summary').textContent='Tx/Rx at x = '+pos(ix).toFixed(4).replace(/(\.\d\d)0+$/,'$1')+' m   ·   '+m.freq+' MHz   ·   '+syn.window+' ns';
+}
+function surface(id){
+ const el=$(id),w=el.clientWidth,h=el.clientHeight,ratio=window.devicePixelRatio||1;
+ if(el.width!==Math.round(w*ratio)||el.height!==Math.round(h*ratio)){
+  el.width=Math.round(w*ratio);el.height=Math.round(h*ratio);
+ }
+ const c=el.getContext('2d');
+ c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,w,h);
+ return {c,w,h};
+}
+function electricField(){
+ const {c,w,h}=surface('field');
+ const width=Math.min(w-58,(h-68)*4/3),height=.75*width;
+ const left=(w-width)/2+12,right=left+width,top=(h-height)/2-4,bottom=top+height;
+ const X=x=>left+(x+2)*width/4,Y=z=>top+z*height/3;
+ const contrast=10**(+$('sensitivity').value);
+ $('fieldMultiplier').textContent=Math.round(contrast)+'×';
+ c.fillStyle='#102638';c.fillRect(left,top,width,height);
+ if(movie){
+  const size=movie.w*movie.h,offset=frame*size,buf=bitmap.data;
+  const factor=contrast*movie.framePeaks[frame]/(movie.peak*127**3);
+  const lut=new Uint8ClampedArray(256*3);
+  for(let n=-127;n<=127;n++){
+   const s=Math.min(1,Math.abs(n*n*n)*factor);
+   const stops=n<0?[[16,38,56],[23,138,188],[104,252,255]]:[[16,38,56],[235,101,35],[255,244,145]];
+   const u=2*Math.sqrt(s),k=Math.min(1,Math.floor(u));
+   for(let i=0;i<3;i++)lut[3*(n+127)+i]=stops[k][i]+(u-k)*(stops[k+1][i]-stops[k][i]);
+  }
+  for(let i=0;i<size;i++){
+   const j=3*(movie.frames[offset+i]+127);
+   buf[i*4]=lut[j];buf[i*4+1]=lut[j+1];buf[i*4+2]=lut[j+2];buf[i*4+3]=255;
+  }
+  mapCtx.putImageData(bitmap,0,0);
+  c.drawImage(mapImage,.5,.5,movie.w-1,movie.h-1,left,top,width,height);
+ }
+ if($('outlines').checked){
+  syn.layers.forEach((l,j)=>{
+   const y=Y(l.top),b=Y(l.base);
+   if(j)line(c,left,y,right,y,'#b5d2ddbc',1,[5,4]);
+   if(j%2){c.fillStyle='#b3d2e711';c.fillRect(left,y,width,b-y)}
+   if(b-y>=18){
+    const caption=letter(j)+'   '+l.v.toFixed(3)+' m/ns';
+    c.fillStyle='#0c2037b8';c.fillRect(left+4,y+3,93,16);
+    label(c,caption,left+9,y+11,'left','#dfecf0',11,true);
+   }
+  });
+  m.points.forEach((p,j)=>{
+   if(p.a===0)return;
+   const x=X(p.x),y=Y(p.z);
+   disc(c,x,y,5,'#10263844','#fff3bf',1.4);
+   label(c,''+(j+1),clamp(x+11,left+10,right-10),y-9,'center','#ffefb4',11,true);
+  });
+ }
+ const x=X(pos(ix));
+ c.fillStyle=teal;c.beginPath();c.moveTo(x,top+3);c.lineTo(x-7,top-7);c.lineTo(x+7,top-7);c.fill();
+ label(c,'Tx/Rx',clamp(x,left+15,right-15),top-15,'center',teal,11,true);
+ for(let j=0;j<=3;j++)label(c,j,left-7,Y(j),'right',muted,11);
+ for(let j=-2;j<=2;j++)label(c,j,X(j),bottom+12,'center',muted,11);
+ label(c,'Position along line (m)',(left+right)/2,bottom+29,'center',ink,12,true);
+ c.save();c.translate(left-27,(top+bottom)/2);c.rotate(-Math.PI/2);
+ label(c,'Depth (m)',0,0,'center',ink,12,true);c.restore();
+}
+const indexAt=i=>Math.min(i*movie.stride,movie.recorded.length-1);
+const timeAt=i=>(indexAt(i)-movie.pre)*movie.dt;
+function waveform(){
+ const {c,w,h}=surface('signal');
+ const l=44,r=w-12,t=12,b=h-38,mid=(t+b)/2;
+ const start=movie?timeAt(0):-1600/m.freq,end=movie?timeAt(movie.nFrames-1):syn.window;
+ const enhanced=$('compress').checked;
+ const X=s=>l+(s-start)/(end-start)*(r-l);
+ const Y=y=>mid-.5*(b-t)*(enhanced?Math.asinh(2500*y)/Math.asinh(2500):y);
+ bounds={l,r,start,end};
+ c.fillStyle='#f5f8fa';c.fillRect(l,t,r-l,b-t);
+ const tick=end<60?10:end<120?20:end<210?40:50;
+ for(let n=0;n<=end+.001;n+=tick){
+  if(w<400&&(n/tick)%2)continue;
+  line(c,X(n),t,X(n),b,'#e2eaee');
+  label(c,n,X(n),b+12,'center',muted,11);
+ }
+ for(let y of (enhanced?[1,.01,0,-.01,-1]:[1,.5,0,-.5,-1])){
+  line(c,l,Y(y),r,Y(y),y===0?'#8ba1ad':'#dce6ea');
+  label(c,y,l-6,Y(y),'right',muted,11);
+ }
+ label(c,'Time from pulse peak (ns)',(l+r)/2,h-7,'center',ink,12,true);
+ if(!movie)return;
+ const i=indexAt(frame),s=timeAt(frame),amp=movie.recorded[i]/movie.peak;
+ if($('markers').checked)for(const p of picks){
+  if(p.time>end)continue;
+  line(c,X(p.time),t,X(p.time),b,p.kind==='point'?orange:teal,1.4,[4,4]);
+ }
+ const u=X(s);
+ c.fillStyle='#dde6e956';c.fillRect(u,t,r-u,b-t);
+ c.beginPath();
+ for(let j=0;j<=i;j++)c.lineTo(X((j-movie.pre)*movie.dt),Y(movie.recorded[j]/movie.peak));
+ c.strokeStyle=ink;c.lineWidth=1.7;c.stroke();
+ line(c,u,t,u,b,'#bf4b1c',1.6);disc(c,u,Y(amp),4,'#ce551d','white');
+ $('sampleValue').textContent='Eᵧ / peak = '+(Math.abs(amp)<.0001?'0.0000':amp.toFixed(4));
+ $('timeNow').textContent=s.toFixed(2)+' ns';
+ $('waveTime').value=frame;
+ $('waveTime').setAttribute('aria-valuetext',$('timeNow').textContent);
+ for(const btn of $('events').children){
+  if(btn.tagName==='BUTTON')btn.setAttribute('aria-pressed',Math.abs(picks[+btn.dataset.n].time-s)<=movie.dt*movie.stride*.55?'true':'false');
+ }
+}
+function paintWave(){
+ if($('propagation').hidden)return;
+ electricField();waveform();
+}
+function stopPlayback(){
+ playing=false;cancelAnimationFrame(playHandle);
+ $('playWave').textContent='▶ Play';
+}
+function chooseFrame(i){
+ if(!movie)return;
+ stopPlayback();frame=clamp(i,0,movie.nFrames-1);playPos=frame;paintWave();
+}
+function jumpTime(ns){
+ if(!movie)return;
+ const sample=ns/movie.dt+movie.pre;
+ const j=Math.round(sample/movie.stride);
+ chooseFrame(Math.abs(indexAt(movie.nFrames-1)-sample)<Math.abs(indexAt(j)-sample)?movie.nFrames-1:j);
+}
+function advance(stamp){
+ if(!playing||!movie)return;
+ const elapsed=Math.min(.1,(stamp-previousTime)/1000);
+ previousTime=stamp;
+ // Aim for twelve seconds per sweep. Slow long records to preserve wave motion.
+ playPos+=elapsed*Math.min(50,(movie.nFrames-1)/12)*Number($('rate').value);
+ if(playPos>=movie.nFrames-1&&!$('repeat').checked){chooseFrame(movie.nFrames-1);return}
+ if(playPos>=movie.nFrames+Math.min(32,movie.nFrames/12))playPos=0;
+ const j=clamp(Math.floor(playPos),0,movie.nFrames-1);
+ if(j!==frame){frame=j;paintWave()}
+ playHandle=requestAnimationFrame(advance);
+}
+function play(){
+ if(!movie)return;
+ stopPlayback();
+ if(frame===movie.nFrames-1)frame=0;
+ playPos=frame;playing=true;previousTime=performance.now();
+ $('playWave').textContent='Ⅱ Pause';paintWave();
+ playHandle=requestAnimationFrame(advance);
+}
+function arrivalButtons(){
+ picks=syn.events.filter(e=>e.kind!=='early'&&(e.kind==='point'?m.points[e.index].a!==0:Math.abs(syn.layers[e.index].R)>1e-8))
+ .map(e=>({label:e.label,kind:e.kind,time:e.t[ix]})).sort((a,b)=>a.time-b.time);
+ $('events').innerHTML=picks.map((p,n)=>'<button data-n="'+n+'" '+(p.time>syn.window?'disabled title="Outside the time window"':'')+'><i class="dot '+p.kind+'" style="background:'+(p.kind==='point'?'#eb7638':teal)+'"></i>'+p.label+' <b>'+p.time.toFixed(1)+' ns</b></button>').join('')||'<small>No primary reflectors in this model.</small>';
+}
+function endWorker(){
+ if(worker){worker.terminate();worker=null}
+}
+function busy(active){
+ $('progress').hidden=!active;
+ $('export').disabled=active;
+ for(const id of ['playWave','prevWave','nextWave','rewindWave','waveTime'])$(id).disabled=active;
+}
+function simulateField(){
+ stopPlayback();endWorker();summary();arrivalButtons();
+ const input={layers:m.layers,points:m.points,x:pos(ix),frequency:m.freq,end:syn.window};
+ const key=JSON.stringify(input);
+ if(movie&&cacheKey===key){busy(false);paintWave();return}
+ movie=null;cacheKey='';bitmap=null;frame=0;playPos=0;busy(true);
+ $('workMessage').textContent='Simulating the electric field…';
+ $('percent').value=0;$('percent').hidden=false;
+ $('sampleValue').textContent='';$('waveNote').textContent='';
+ $('startTime').textContent='';$('endTime').textContent='';$('waveTime').value=0;
+ $('timeNow').textContent='';paintWave();
+ function fail(){
+  endWorker();$('workMessage').textContent='Could not complete this simulation. Return to the model and try a shorter time window.';
+  $('percent').hidden=true;
+ }
+ // The embedded worker also runs from an offline copy of this page.
+ const source=waveSolve.toString()+'\nonmessage=({data})=>{const r=waveSolve(data,p=>postMessage(p));postMessage(r,[r.frames.buffer,r.framePeaks.buffer,r.recorded.buffer])}';
+ const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+ try{
+  const job=new Worker(url);worker=job;
+  job.onerror=()=>{if(worker===job)fail()};
+  job.onmessage=({data})=>{
+   if(worker!==job)return;
+   if(typeof data==='number'){$('percent').value=data;return}
+   endWorker();movie=data;cacheKey=key;
+   mapImage.width=data.w;mapImage.height=data.h;bitmap=mapCtx.createImageData(data.w,data.h);
+   $('waveTime').max=movie.nFrames-1;
+   $('startTime').textContent=timeAt(0).toFixed(1)+' ns';
+   $('endTime').textContent=syn.window+' ns';
+   $('waveNote').textContent='2D finite differences · Grid spacing '+(data.dx*100).toFixed(2)+' cm · Time step '+(data.dt*1000).toFixed(1)+' ps · Time zero marks the source peak. Return to the first tab to edit the model.';
+   busy(false);
+   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)jumpTime(0);else play();
+  };
+  job.postMessage(input);
+ }catch(error){fail()}
+ finally{URL.revokeObjectURL(url)}
+}
+function switchView(wave){
+ const unchanged=$('builder').hidden===wave;
+ $('builder').hidden=wave;$('propagation').hidden=!wave;
+ $('modelTab').setAttribute('aria-selected',String(!wave));
+ $('movieTab').setAttribute('aria-selected',String(wave));
+ $('modelTab').tabIndex=wave?-1:0;$('movieTab').tabIndex=wave?0:-1;
+ $('export').textContent=wave?'↓ Trace CSV':'↓ CSV';
+ if(wave){if(!unchanged)simulateField()}
+ else{endWorker();stopPlayback();busy(false);draw()}
+}
+$('modelTab').onclick=$('cancelSim').onclick=()=>switchView(false);
+$('movieTab').onclick=()=>switchView(true);
+for(const id of ['modelTab','movieTab'])$(id).onkeydown=e=>{
+ if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;
+ e.preventDefault();
+ const wave=e.key==='End'||(e.key!=='Home'&&id==='modelTab');
+ switchView(wave);$(wave?'movieTab':'modelTab').focus();
+};
+$('playWave').onclick=()=>playing?stopPlayback():play();
+$('rewindWave').onclick=()=>{chooseFrame(0);play()};
+$('nextWave').onclick=()=>chooseFrame(frame+1);
+$('prevWave').onclick=()=>chooseFrame(frame-1);
+$('waveTime').oninput=e=>chooseFrame(+e.target.value);
+$('sensitivity').oninput=$('outlines').onchange=electricField;
+$('compress').onchange=$('markers').onchange=waveform;
+$('events').onclick=e=>{
+ const btn=e.target.closest('button');
+ if(btn&&movie)jumpTime(picks[+btn.dataset.n].time);
+};
+function seek(e){
+ if(!bounds||!movie)return;
+ const x=e.clientX-$('signal').getBoundingClientRect().left;
+ jumpTime(bounds.start+(bounds.end-bounds.start)*clamp((x-bounds.l)/(bounds.r-bounds.l),0,1));
+}
+$('signal').onpointerdown=e=>{$('signal').setPointerCapture(e.pointerId);seek(e)};
+$('signal').onpointermove=e=>{if($('signal').hasPointerCapture(e.pointerId))seek(e)};
+function saveTrace(){
+ if(!movie)return;
+ const lines=['time_ns,receiver_Ey_relative,receiver_Ey_normalized,x_m'];
+ for(let i=0;i<movie.recorded.length;i++)lines.push([((i-movie.pre)*movie.dt).toFixed(7),movie.recorded[i],movie.recorded[i]/movie.peak,pos(ix).toFixed(4)].join(','));
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));
+ a.download='gpr_receiver.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+
 reset();
 new ResizeObserver(()=>{cancelAnimationFrame(pending);pending=requestAnimationFrame(draw)}).observe(document.querySelector('.plots'));
+new ResizeObserver(paintWave).observe($('waveGrid'));
 </script>
 </html>

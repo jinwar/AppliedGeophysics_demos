@@ -209,8 +209,26 @@ The default scene follows Figure 3 with events at 3, 20 and 37 ns.
 Download CSV for time in ns and 321 columns of signed relative amplitudes.
 The display gain, arrival overlays and ray guides do not change the export.
 
-Zero-offset primary rays obey Snell's law in nonmagnetic low-loss layers.
+In the first tab, zero-offset primary rays obey Snell's law in nonmagnetic low-loss layers.
 A Ricker pulse is centered at each arrival. Amplitudes use low-loss absorption,
 normal-incidence reflection and transmission coefficients, and a simple
 depth/path-length factor for point returns. Frequency controls pulse width.
 No multiples, full-wave diffraction, dielectric dispersion or antenna modeling.
+
+### 2D wave propagation
+
+Select a station on the radargram, then open the second tab. A browser worker
+solves the 2D Maxwell system (out-of-plane electric field) with the same
+station, model, frequency and time window. A fourth-order staggered stencil
+and leapfrog time integration use a Courant number of 0.5 and convolutional
+absorbing boundaries. The source is a line current with a Ricker time history
+centered at zero. The grid adapts to the shortest background wavelength.
+High frequencies and large permittivities can take longer to simulate.
+
+The displayed field uses compressed snapshots. The waveform and CSV use the
+full time sampling at the co-located receiver, including the source pulse.
+Ray predictions from the first tab are timing guides. Finite bandwidth,
+multiples and the different scattering model affect phase and amplitude.
+Small Gaussian permittivity perturbations represent the pipes. No air layer,
+antenna response or dielectric dispersion is modeled. Run
+`node scripts/test_gpr_wave.cjs` for numerical checks.
