@@ -102,9 +102,9 @@ figure+figure{margin-top:12px}
 <small id="key"></small>
 </section>
 <section>
-<div class="controls"><h2>Receiver current magnitude (A)</h2><output id="reading"></output></div>
-<canvas id="decay" aria-label="Receiver current magnitude versus time after shutoff, both axes logarithmic"></canvas>
-<small>Click the curve to inspect a time, or use the animation slider. The horizontal receiver at the loop center has an effective area of 1 m² and total resistance of 100 Ω. With negligible inductance, |I| = (NA/R) |dB<sub>z</sub>/dt|. Both axes are logarithmic.</small>
+<div class="controls"><h2>Induced receiver voltage |V| (V)</h2><output id="reading"></output></div>
+<canvas id="decay" aria-label="Induced receiver voltage magnitude in volts versus time after shutoff, both axes logarithmic"></canvas>
+<small>Click the curve to inspect a time, or use the animation slider. The colors above show eddy currents in the ground. The curve shows the voltage induced in a horizontal coil at the loop center. Its effective area NA is 1 m². By Faraday’s law, V = −NA dB<sub>z</sub>/dt. Both axes are logarithmic, so the plot shows voltage magnitude.</small>
 </section>
 <details><summary>How to read and test the model</summary>
 <p>In the vertical section, follow the white arrows along the magnetic field B. The field points upward through the center of a counterclockwise current ring and returns around its outside. In the map, cyan arrows follow the eddy current J. Arrows indicate direction. The shared color scale gives current density. The dashed circle is the surface loop projected onto the map. The two white dots in section mark the wire. The dotted line marks the map slice. In a layered earth the solid line marks the interface.</p>
@@ -218,7 +218,6 @@ const palette=Array.from({length:256},(_,i)=>{
 });
 let frames,peaks,timer,receiver,potentials;
 const effectiveArea=1; // square meters
-const resistance=100; // ohms, including coil and load
 
 // Curl of A_phi with depth increasing downward. By symmetry B_r vanishes
 // on the axis and B_up there tends to twice the radial derivative of A_phi.
@@ -311,8 +310,9 @@ function drawDecay(){
   const left=52,right=width-18,top=18,bottom=209;
   const f=value('time');
   const x=i=>left+(right-left)*i/(times.length-1);
-  const current=receiver.map(rate=>Math.abs(rate)*effectiveArea/resistance);
-  const y=amps=>bottom-(Math.log10(amps)+11)*(bottom-top)/7;
+  // receiver stores the surface curl of E, equal to −dBz/dt in T/s.
+  const voltage=receiver.map(rate=>Math.abs(rate)*effectiveArea);
+  const y=volts=>bottom-(Math.log10(volts)+9)*(bottom-top)/7;
   plot.width=width*2;
   plot.height=height*2;
   const ctx=plot.getContext('2d');
@@ -321,7 +321,7 @@ function drawDecay(){
   ctx.fillStyle='#264357';
   ctx.strokeStyle='#dae4e9';
   ctx.textAlign='right';
-  for(let exponent=-11;exponent<=-4;exponent++){
+  for(let exponent=-9;exponent<=-2;exponent++){
     const tick=y(10**exponent);
     line(ctx,left,tick,right,tick);
     ctx.fillText('1e'+exponent,left-6,tick+4);
@@ -335,18 +335,18 @@ function drawDecay(){
   ctx.strokeStyle='#036b76';
   ctx.lineWidth=3;
   ctx.beginPath();
-  current.forEach((amps,i)=>ctx.lineTo(x(i),y(amps)));
+  voltage.forEach((volts,i)=>ctx.lineTo(x(i),y(volts)));
   ctx.stroke();
   ctx.strokeStyle='#bf5329';
   ctx.lineWidth=1.6;
   line(ctx,x(f),top,x(f),bottom,[4,3]);
   ctx.fillStyle='#bf5329';
   ctx.beginPath();
-  ctx.arc(x(f),y(current[f]),5.5,0,2*Math.PI);
+  ctx.arc(x(f),y(voltage[f]),5.5,0,2*Math.PI);
   ctx.fill();
   ctx.strokeStyle='white';
   ctx.stroke();
-  byId('reading').textContent=byId('clock').textContent+' · '+current[f].toExponential(2)+' A';
+  byId('reading').textContent=byId('clock').textContent+' · '+voltage[f].toExponential(2)+' V';
   plot.onclick=event=>{
     pause();
     const fraction=(event.offsetX-left)/(right-left);
