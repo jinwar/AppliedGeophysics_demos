@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ground-penetrating radar · Applied Geophysics II</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142f44;--muted:#526979;--teal:#00756f;--rule:#d5e0e4;--rust:#a4431d;--col:clamp(172px,16vw,244px);--pad:16px}
+body{margin:0;color:var(--ink);background:#eff3f5;font:14px/1.42 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1520px;margin:auto;padding:0 2.1vw 24px}
+header,.row,.actions,.toggles,.key,.brand{display:flex;align-items:center;gap:10px}
+header,.row{justify-content:space-between}
+header{padding:17px 0;flex-wrap:wrap}
+h1,h2,p{margin:0}
+.brand{gap:14px}
+.brand svg{width:47px;height:47px;flex-shrink:0}
+.kicker{font-size:11px;letter-spacing:1.5px;font-weight:740;color:var(--teal);text-transform:uppercase}
+h1{font-size:clamp(22px,2vw,30px);letter-spacing:-.8px;line-height:1.25}
+h2{font-size:16px;letter-spacing:-.25px;font-weight:680}
+button,input,select{font:inherit;color:inherit;min-width:0}
+button,select,input[type=number]{border:1px solid #bbccd3;border-radius:7px;background:white;padding:7px 9px;font-size:13px}
+button,select,summary,input[type=range],input[type=checkbox]{cursor:pointer}
+button{font-weight:610;white-space:nowrap}
+button:hover:not(:disabled),select:hover{background:#e6f4f2;border-color:var(--teal)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--ink);color:white;border-color:var(--ink)}
+button.primary:hover:not(:disabled){background:#19556a}
+button.add{color:var(--teal);padding:4px 9px;border-color:#9ecdc6}
+button.remove{border:0;color:var(--rust);padding:3px 0;font-size:12px;background:none}
+:focus-visible{outline:3px solid #159aaf;outline-offset:2px}
+.actions{flex-wrap:wrap;gap:7px}
+.actions select,.actions button{height:37px}
+.lab{display:grid;grid-template-columns:clamp(270px,22vw,318px) minmax(0,1fr);gap:16px;align-items:start}
+aside,.plots,details{background:white;border:1px solid var(--rule);border-radius:12px;box-shadow:0 2px 3px #16354b05}
+aside,.plots,.viz,.section{min-width:0}
+section{padding:13px var(--pad)}
+section+section{border-top:1px solid var(--rule)}
+label,small,.hint,.key{font-size:12.5px;color:var(--muted)}
+.hint{margin-top:6px}
+label{display:block;font-weight:520}
+label.row{margin-top:7px}
+output{font-weight:680;color:var(--teal)}
+select{max-width:100%}
+input{accent-color:var(--teal)}
+input[type=range]{display:block;width:100%;margin:3px 0 0;height:17px}
+input[type=number]{display:block;width:100%;padding:5px 6px;font-weight:590;margin-top:3px;color:var(--ink)}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:7px}
+#layers,#targets{display:flex;gap:5px;margin:9px 0 6px;flex-wrap:wrap}
+.tab{display:flex;flex:1;align-items:center;justify-content:center;gap:6px;padding:5px 7px}
+.tab i,.dot{display:inline-block;border-radius:3px;width:11px;height:11px;border:1px solid #20374730}
+.tab[aria-pressed=true]{border-color:var(--teal);color:#045f5e;background:#e8f6f4;box-shadow:inset 0 0 0 .5px var(--teal)}
+#targets i,.dot.point{border-radius:50%;background:#e67332}
+#material{width:100%}
+#speed{color:#105b67;font-size:12.5px;font-weight:650}
+#bottomField{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+#bottomField input{width:84px;margin:0}
+#empty{padding:5px 0}
+.viz{display:grid;grid-template-columns:minmax(0,1fr) var(--col);gap:12px;align-items:start}
+.heading{height:29px;display:flex;align-items:center;justify-content:space-between;gap:4px}
+.heading output{font-size:13px}
+canvas{width:100%;display:block;touch-action:none;cursor:crosshair}
+#earth{height:clamp(170px,24vh,275px);cursor:grab}
+#earth:active{cursor:grabbing}
+#scan,#trace{height:clamp(250px,36vh,480px)}
+#echoes{overflow:auto;max-height:clamp(170px,24vh,275px);padding-right:4px}
+.echo{display:flex;align-items:center;gap:7px;font-size:12.5px;border-bottom:1px solid #e1eaed;padding:7px 0}
+.echo strong{margin-left:auto;font-size:13px}
+.echo.faint{color:#667780}
+#readout{font-size:12px;color:var(--muted);font-weight:560}
+.toggles{gap:14px;flex-wrap:wrap}
+.toggles label{display:flex;align-items:center;cursor:pointer;gap:5px}
+.toggles input{margin:0;width:15px;height:15px}
+.key{gap:6px;white-space:nowrap}
+.ramp{height:10px;width:76px;background:linear-gradient(to right,#fff,#aaa,#111);border:1px solid #adbbc3;border-radius:3px}
+.bar{flex-wrap:wrap;gap:10px;margin:6px 0 0}
+.bar select{padding:4px}
+#warning{margin-top:8px;color:#914115;font-size:13px}
+details{margin-top:12px;padding:12px 16px}
+summary{font-weight:660;color:#15545e}
+details p{max-width:90ch;margin-top:10px;line-height:1.6}
+[hidden]{display:none!important}
+@media(max-width:1030px){:root{--col:158px;--pad:11px}.lab{gap:10px;grid-template-columns:254px minmax(0,1fr)}.viz{gap:6px}main{padding:0 10px 20px}.actions{gap:5px}.brand svg{width:38px;height:38px}.heading h2{font-size:15px}}
+@media(max-width:840px){.lab{grid-template-columns:1fr}.plots{grid-row:1}aside{display:grid;grid-template-columns:1fr 1fr}aside section+section{border:0;border-left:1px solid var(--rule)}aside section:last-child{grid-column:1/-1;border-top:1px solid var(--rule)}header{padding:10px 0}#earth{height:170px}#scan,#trace{height:260px}}
+@media(max-width:575px){:root{--col:82px;--pad:9px}.viz.top{display:block}.top .heading{height:auto;margin-bottom:3px}#echoes{display:flex;gap:5px 12px;flex-wrap:wrap;max-height:76px}.echo{padding:2px 0;font-size:11px;gap:4px}.echo strong{font-size:11px}.top .times h2{display:none}.heading output{font-size:11px}.heading h2{font-size:14px}.hint{font-size:12px}#readout{font-size:10px}#traceTitle{display:block;line-height:1.1}.actions{width:100%}.actions select{flex:1;width:100px}.actions button,.actions select{font-size:12px;padding:4px 6px}.kicker{font-size:10px}h1{font-size:20px}.brand{gap:8px}.toggles{gap:9px}aside{display:block}aside section+section{border:0;border-top:1px solid var(--rule)}}
+</style>
+<main>
+<header>
+ <div class="brand">
+ <svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#12374b"/><path d="M7 14h34M7 36h34" stroke="#8fd4c9" stroke-width="2"/><path d="M7 31Q24 2 41 31M7 37Q24 8 41 37" stroke="white" stroke-width="1.7"/><circle cx="24" cy="14" r="3.5" fill="#ff9951"/></svg>
+ <div><div class="kicker">Applied Geophysics II · Week 6</div><h1>Ground-penetrating radar</h1></div>
+ </div>
+ <div class="actions">
+ <select id="preset" aria-label="Example model"><option>Figure 3 · Pipe and layer</option><option>Three buried utilities</option><option>Layered sand</option><option>Conductive cover</option><option>Uniform ground</option></select>
+ <button id="reset">↺ Reset</button><button class="primary" id="export">↓ CSV</button>
+ </div>
+</header>
+<div class="lab">
+<aside aria-label="Model controls">
+<section>
+ <div class="row"><h2>Horizontal layers</h2><button class="add" id="addLayer">+ Layer</button></div>
+ <div id="layers"></div>
+ <select id="material" aria-label="Layer material"></select>
+ <div class="inputs">
+  <label>Permittivity εᵣ<input type="number" id="eps" min="1" max="81" step="0.1"></label>
+  <label title="Electrical conductivity in millisiemens per meter">σ (mS/m)<input type="number" id="sigma" min="0" max="100" step="0.01" aria-label="Conductivity (mS/m)"></label>
+ </div>
+ <label id="bottomField">Base depth (m)<input id="base" type="number" step="0.01"></label>
+ <div class="row" style="margin-top:6px"><span id="speed"></span><button class="remove" id="removeLayer">Remove layer</button></div>
+</section>
+<section>
+ <div class="row"><h2>Point scatterers</h2><button class="add" id="addPoint">+ Pipe</button></div>
+ <div id="targets"></div>
+ <p class="hint" id="empty">Add a pipe to see its diffraction hyperbola.</p>
+ <div id="pointControls">
+ <div class="inputs">
+  <label>Position x (m)<input id="px" type="number" min="-2" max="2" step="0.01"></label>
+  <label>Depth (m)<input id="pz" type="number" min="0.05" max="3" step="0.01"></label>
+ </div>
+ <label class="row" for="strength">Scattering amplitude <output id="strengthVal"></output></label>
+ <input type="range" id="strength" min="-1" max="1" step="0.05">
+ <div class="row"><small>Sign sets polarity</small><button class="remove" id="removePoint">Remove pipe</button></div>
+ </div>
+</section>
+<section>
+ <h2>Acquisition &amp; display</h2>
+ <label class="row" for="freq">Center frequency <output id="freqVal"></output></label>
+ <input id="freq" type="range" min="50" max="1000" step="10">
+ <label class="row" for="gain">Display gain <output id="gainVal"></output></label>
+ <input id="gain" type="range" min="0.5" max="20" step="0.5">
+ <label class="row">Time window <select id="window"><option value="0">Auto</option><option>50 ns</option><option>75 ns</option><option>100 ns</option><option>150 ns</option><option>200 ns</option><option>300 ns</option></select></label>
+</section>
+</aside>
+<div class="plots">
+<section>
+ <div class="viz top">
+  <div class="section">
+   <div class="heading"><h2>Subsurface model</h2><output id="location"></output></div>
+   <canvas id="earth" tabindex="0" aria-label="Earth model. Select a layer or drag a pipe or boundary. Arrow keys move the antenna."></canvas>
+  </div>
+  <div class="times">
+   <div class="heading"><h2>Arrival times</h2></div>
+   <div id="echoes"></div>
+  </div>
+ </div>
+ <p class="hint">Drag a pipe or layer boundary. Click the radargram or drag the antenna to select a trace.</p>
+</section>
+<section>
+ <div class="viz">
+  <div class="section">
+   <div class="heading"><h2>Radargram</h2><span id="readout"></span></div>
+   <canvas id="scan" tabindex="0" aria-label="Synthetic radargram. Left and right arrow keys select a trace."></canvas>
+  </div>
+  <div>
+   <div class="heading" id="traceTitle"><h2>Trace</h2><output id="traceX"></output></div>
+   <canvas id="trace" aria-label="Voltage versus time at the selected station"></canvas>
+  </div>
+ </div>
+ <div class="row bar">
+ <div class="toggles">
+  <label><input type="checkbox" id="guides">Arrival curves</label>
+  <label><input type="checkbox" id="early" checked>Early pulse</label>
+  <label><input type="checkbox" id="rays" checked>Ray paths</label>
+ </div>
+ <div class="key">−1 <div class="ramp"></div> +1 &nbsp; Amplitude × gain</div>
+ </div>
+ <p id="warning" hidden></p>
+</section>
+</div>
+</div>
+<details>
+<summary>Experiments &amp; model assumptions</summary>
+<p><b>Follow a pipe.</b> Start with Figure 3. At x = 0 the pulse travels 1 m down and 1 m back at 0.10 m/ns. Move the antenna to x = 1 m. Why does the 20 ns arrival move to 28.3 ns, while the 37 ns reflection stays put?</p>
+<p><b>Change one property.</b> Double the permittivity of layer A, then reset and increase only its conductivity. Compare the timing and strength of the echoes. Try matching the two layers. The predicted boundary time still exists, but the reflection vanishes.</p>
+<p><b>Build a model.</b> Select a layer and split it with + Layer. Each base depth is measured from the surface. Change relative permittivity εᵣ to control velocity, or conductivity σ in mS/m to vary absorption. The reference soil uses zero conductivity to isolate the timing and polarity of the reflections. The final layer extends below the view. Pipe symbols represent points with adjustable signed strength, independent of diameter. Set strength to zero to suppress a pipe echo. Layer colors identify units, not material properties.</p>
+<p><b>Travel times.</b> This synthetic zero-offset survey uses a collocated transmitter and receiver, 321 positions 1.25 cm apart and 0.05 ns time samples. In nonmagnetic, low-loss ground, v ≈ 0.30/√εᵣ m/ns. Horizontal interfaces return vertical reflections. Pipe echoes follow the fastest direct path through the layers, refracting according to Snell’s law. Each path is traveled twice. Depth and distance have different display scales.</p>
+<p><b>Amplitudes.</b> Each primary echo is a Ricker wavelet centered on its two-way time. The electric field reflection coefficient is R = (v₂ − v₁)/(v₂ + v₁). Each crossed boundary contributes 1 − R² on the round trip, using a normal-incidence approximation even for oblique paths. Each segment of length L attenuates the returning amplitude by exp(−2αL), with α ≈ 0.1884 σ/√εᵣ per meter for σ in mS/m. Pipe echoes include a simple depth-to-path-length weighting. The optional 3 ns pulse represents early antenna coupling. Its timing is independent of the subsurface.</p>
+<p><b>Display.</b> Orange curves mark point arrivals and teal lines mark boundary times, even for weak or absent reflections. They predict timing independently of amplitude. The trace and grayscale clip at ±1 after gain. The CSV contains all ungained, signed traces in relative units. The time picker shows ungained amplitude.</p>
+<p>This ray model omits multiples, dispersion, frequency-dependent scattering, antenna patterns and finite pipe size. Frequency changes wavelet width and resolution. Highly conductive ground can violate the low-loss approximation, so amplitudes there are qualitative.</p>
+</details>
+</main>
+<script>
+'use strict';
+// Physics uses meters, nanoseconds, MHz and mS/m. No DOM dependencies.
+const N=321, DT=.05, Z=3;
+const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
+const round=x=>Math.round(x*100)/100;
+const pos=i=>i/80-2;
+const station=x=>clamp(Math.round((x+2)*80),0,N-1);
+const letter=i=>String.fromCharCode(65+i);
+const materials=[
+ ['Reference soil',9,0],['Dry sand',4,.1],['Saturated sand',25,1],
+ ['Silty soil',16,5],['Clay-rich soil',25,30],['Granite',5,.2],['Ice',3.2,.01]
+];
+function example(n){
+ const layer=(base,m,sigma=materials[m][2])=>({base,k:materials[m][1],sigma});
+ const pipe=(x,z,a=-.8)=>({x,z,a});
+ const ground=layer(Z,0);
+ const cases=[
+  [[layer(1.85,0),layer(Z,1,0)],[pipe(0,1)]],
+  [[ground],[pipe(-1.1,1),pipe(-.28,.65,-.52),pipe(.91,1.26,-.7)]],
+  [[layer(.55,1),layer(1.45,0,1),layer(Z,2)],[pipe(-.75,.95),pipe(.85,2)]],
+  [[layer(.42,4),layer(2.1,0),layer(Z,1)],[pipe(-.68,.29,-.6),pipe(.6,1.3)]],
+  [[ground],[]]
+ ];
+ const [layers,points]=cases[n];
+ return {layers,points,freq:480,early:true,window:0};
+}
+function prepare(layers){
+ let top=0,t=0,amp=1;
+ return layers.map((l,i)=>{
+  const v=.3/Math.sqrt(l.k),alpha=.1884*l.sigma/Math.sqrt(l.k);
+  const v2=i+1<layers.length ? .3/Math.sqrt(layers[i+1].k) : v;
+  const R=(v2-v)/(v2+v),h=l.base-top;
+  t+=2*h/v; amp*=Math.exp(-2*h*alpha);
+  const result={...l,top,v,alpha,R,t,amp:amp*R};
+  top=l.base; amp*=1-R*R;
+  return result;
+ });
+}
+// Solve sum(h_i tan(theta_i)) = horizontal offset, with sin(theta_i) = p v_i.
+function path(layers,pipe,x){
+ const d=Math.abs(pipe.x-x),sign=Math.sign(pipe.x-x);
+ let count=1,vmax=layers[0].v;
+ while(count<layers.length && layers[count-1].base<pipe.z-1e-9){
+  vmax=Math.max(vmax,layers[count++].v);
+ }
+ let lo=0,hi=1/vmax;
+ if(count===1)lo=d/(vmax*Math.hypot(pipe.z,d));
+ else if(d>0){
+  for(let it=0;it<41;it++){
+   const p=(lo+hi)/2;
+   let dx=0;
+   for(let j=0;j<count;j++){
+    const l=layers[j],s=p*l.v;
+    dx+=(Math.min(l.base,pipe.z)-l.top)*s/Math.sqrt(1-s*s);
+   }
+   if(dx<d)lo=p;else hi=p;
+  }
+ }
+ let xx=x,t=0,amp=pipe.a,length=0;
+ const nodes=[[x,0]];
+ for(let j=0;j<count;j++){
+  const l=layers[j],s=lo*l.v,z=Math.min(l.base,pipe.z);
+  const L=(z-l.top)/Math.sqrt(1-s*s);
+  xx+=sign*L*s; length+=L; t+=2*L/l.v;
+  amp*=Math.exp(-2*L*l.alpha);
+  if(j<count-1)amp*=1-l.R*l.R;
+  nodes.push([xx,z]);
+ }
+ return {t,amp:amp*pipe.z/length,nodes};
+}
+function simulate(m){
+ const layers=prepare(m.layers),events=[];
+ function flat(label,t,amp,kind,index=0){
+  events.push({label,kind,index,t:new Float64Array(N).fill(t),amp:new Float64Array(N).fill(amp)});
+ }
+ if(m.early)flat('Early pulse',3,.88,'early');
+ layers.slice(0,-1).forEach((l,i)=>flat(letter(i)+' / '+letter(i+1),l.t,l.amp,'layer',i));
+ m.points.forEach((pipe,k)=>{
+  const t=new Float64Array(N),amp=new Float64Array(N);
+  for(let i=0;i<N;i++){
+   const ray=path(layers,pipe,pos(i));
+   t[i]=ray.t; amp[i]=ray.amp;
+  }
+  events.push({label:'Pipe '+(k+1),kind:'point',index:k,t,amp});
+ });
+ let end=50;
+ for(const e of events)end=Math.max(end,e.t[0]+3,e.t[N-1]+3);
+ const window=m.window||Math.ceil(end/10)*10;
+ const nt=Math.round(window/DT)+1, data=new Float32Array(nt*N);
+ const w=Math.PI*m.freq/1000;
+ for(const e of events)for(let i=0;i<N;i++){
+  const t=e.t[i],a=e.amp[i];
+  const first=Math.max(0,Math.floor((t-5/w)/DT)), last=Math.min(nt-1,Math.ceil((t+5/w)/DT));
+  for(let j=first;j<=last;j++){
+   const q=(w*(j*DT-t))**2;
+   data[j*N+i]+=a*(1-2*q)*Math.exp(-q);
+  }
+ }
+ return {layers,events,window,nt,data};
+}
+// End physics.
+const $=id=>document.getElementById(id);
+const palette=['#efdfba','#bad8dc','#d4ccea','#c6ddbd','#edcbbd','#c8d3e5'];
+const ink='#15364b',teal='#00766c',orange='#c44d11',muted='#506779';
+const image=document.createElement('canvas');
+let m,syn,li,pi,ix,gain,hover=null,drag=null,boxes={},pending=0;
+function refresh(){
+ syn=simulate(m);
+ const outside=syn.events.some(e=>Math.max(e.t[0],e.t[N-1])>syn.window);
+ const lossy=m.layers.some(l=>l.sigma/(.05563*m.freq*l.k)>.3);
+ const messages=[];
+ if(outside)messages.push('Some arrivals exceed the selected time window. Choose Auto to see them.');
+ if(lossy)messages.push('High loss at this frequency. Velocity and attenuation are approximate.');
+ if(!syn.events.some(e=>e.amp.some(a=>Math.abs(a)*gain>.005)))messages.push('No visible echoes. Check contrast, scattering strength and gain.');
+ $('warning').textContent=messages.join(' '); $('warning').hidden=!messages.length;
+ grayscale();draw();
+}
+function grayscale(){
+ const {nt,data}=syn;
+ image.width=N;image.height=nt;
+ const c=image.getContext('2d'),pixels=c.createImageData(N,nt),a=pixels.data;
+ for(let i=0,j=0;i<data.length;i++,j+=4){
+  const v=clamp(data[i]*gain,-1,1),g=162-v*(v>0?151:93);
+  a[j]=a[j+1]=a[j+2]=g;a[j+3]=255;
+ }
+ c.putImageData(pixels,0,0);
+}
+function box(id,trace=false){
+ const el=$(id),d=window.devicePixelRatio||1;
+ const w=el.clientWidth,h=el.clientHeight;
+ if(el.width!==Math.round(w*d)||el.height!==Math.round(h*d)){
+  el.width=Math.round(w*d);el.height=Math.round(h*d);
+ }
+ const c=el.getContext('2d');
+ c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);
+ const l=trace?12:w<370?42:55,r=w-(trace?12:13);
+ const top=id==='earth'?26:9,b=h-(id==='earth'?24:40);
+ const X=x=>l+(r-l)*(x+2)/4,Y=y=>top+(b-top)*y/(id==='earth'?Z:syn.window);
+ boxes[id]={w,h,l,r,top,b,X,Y,c};
+ return boxes[id];
+}
+function line(c,x,y,u,v,color,width=1,dash=[]){
+ c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);
+ c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke();c.setLineDash([]);
+}
+function label(c,str,x,y,align='center',color=muted,size=12,bold=false){
+ c.fillStyle=color;c.font=(bold?'650 ':'')+size+'px system-ui,sans-serif';
+ c.textAlign=align;c.textBaseline='middle';c.fillText(str,x,y);
+}
+function disc(c,x,y,r,fill,edge,width=1.5){
+ c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fillStyle=fill;c.fill();
+ c.strokeStyle=edge;c.lineWidth=width;c.stroke();
+}
+function axes(a,earth=false){
+ const {c,l,r,top,b,w,h,X,Y}=a;
+ const step=earth?(h>205 ? .5:1):syn.window<=60?10:syn.window<=120?20:syn.window<=200?25:50;
+ const max=earth?Z:syn.window;
+ for(let t=0;t<=max;t+=step){
+  label(c,t,l-7,Y(t),'right',muted,11);
+  line(c,l-4,Y(t),l,Y(t),muted);
+ }
+ for(let x=-2;x<=2;x+=w<440?1:.5){
+  line(c,X(x),b,X(x),b+4,muted);
+  label(c,x,X(x),b+13,'center',muted,11);
+ }
+ c.save();c.translate(10,(top+b)/2);c.rotate(-Math.PI/2);
+ label(c,earth?'Depth (m)':'Two-way time (ns)',0,0,'center',ink,12,true);c.restore();
+ if(!earth)label(c,'Position along line (m)',(l+r)/2,h-6,'center',ink,12,true);
+ c.strokeStyle='#37596d';c.lineWidth=1;c.strokeRect(l,top,r-l,b-top);
+}
+function earth(){
+ const a=box('earth'),{c,l,r,top,b,X,Y,w}=a;
+ syn.layers.forEach((q,j)=>{
+  const y=Y(q.top),end=Y(q.base);
+  c.fillStyle=palette[j];c.fillRect(l,y,r-l,end-y);
+  c.fillStyle='#253d4a18';
+  for(let u=l+5;u<r;u+=12)for(let v=y+6;v<end-1;v+=9)c.fillRect(u,v,1.3,1.3);
+  if(end-y>=15){
+   const str=letter(j)+(w>440?'   '+q.v.toFixed(3)+' m/ns':'');
+   label(c,str,l+7,Math.min(y+14,(y+end)/2),'left',ink,11,true);
+  }
+  if(j<syn.layers.length-1){
+   line(c,l,end,r,end,j===li?teal:'#536776',1.6);
+   c.fillStyle=teal;c.fillRect(r-24,end-4,21,8);
+   line(c,r-20,end,r-7,end,'white');
+  }
+ });
+ axes(a,true);
+ const x=pos(ix),xx=X(x);
+ if($('rays').checked){
+  if(m.layers.length>1)line(c,xx,top,xx,Y(m.layers.at(-2).base),teal,1.6,[5,3]);
+  m.points.forEach((p,i)=>{
+   const nodes=path(syn.layers,p,x).nodes;
+   for(let j=1;j<nodes.length;j++){
+    const [u,v]=nodes[j-1],[u1,v1]=nodes[j];
+    line(c,X(u),Y(v),X(u1),Y(v1),i===pi?'#934019':'#965331aa',1.8,[4,3]);
+   }
+  });
+ }
+ m.points.forEach((p,i)=>{
+  const u=X(p.x),v=Y(p.z);
+  if(i===pi)disc(c,u,v,10,'#fff9ef',orange,1.7);
+  disc(c,u,v,7,i===pi?'#db5c17':'#9a441d','white',1.3);
+  label(c,i+1,u,v-.2,'center','white',10,true);
+ });
+ const tx=clamp(xx,l+10,r-10);
+ c.fillStyle=ink;c.beginPath();c.moveTo(xx,top);c.lineTo(tx-9,top-9);c.lineTo(tx+9,top-9);c.fill();
+ c.fillRect(tx-10,top-13,20,5);
+ label(c,'Tx/Rx',clamp(xx,l+18,r-18),6,'center',ink,10,true);
+}
+function radar(){
+ const a=box('scan'),{c,X,Y,l,r,b,top}=a;
+ c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+ c.drawImage(image,.5,.5,N-1,syn.nt-1,l,top,r-l,b-top);
+ axes(a);c.save();c.beginPath();c.rect(l,top,r-l,b-top);c.clip();
+ if($('guides').checked){
+  for(const e of syn.events){
+   if(e.kind==='early')continue;
+   c.beginPath();
+   for(let i=0;i<N;i++)c.lineTo(X(pos(i)),Y(e.t[i]));
+   c.lineWidth=2;c.strokeStyle=e.kind==='point'?'#fd8a38':'#00cdb2';
+   c.setLineDash([6,4]);c.stroke();c.setLineDash([]);
+  }
+ }
+ const x=X(pos(ix));
+ line(c,x,top,x,b,'#fff8',3,[6,4]);line(c,x,top,x,b,'#a33a0c',1.7,[6,4]);
+ if(hover!==null)line(c,l,Y(hover),r,Y(hover),'#005c63',1.3);
+ c.restore();
+}
+function trace(){
+ const {c,l,r,b,top,w,h,Y}=box('trace'),mid=(l+r)/2;
+ const A=j=>mid+(r-l)/2*clamp(gain*syn.data[j*N+ix],-1,1);
+ c.fillStyle='#f2f6f7';c.fillRect(l,top,r-l,b-top);
+ for(let x of [l,mid,r])line(c,x,top,x,b,x===mid?'#92abb5':'#d8e3e6');
+ c.beginPath();c.moveTo(mid,top);
+ for(let j=0;j<syn.nt;j++)c.lineTo(Math.max(mid,A(j)),Y(j*DT));
+ c.lineTo(mid,b);c.fillStyle=ink;c.fill();
+ c.beginPath();
+ for(let j=0;j<syn.nt;j++)c.lineTo(A(j),Y(j*DT));
+ c.strokeStyle=ink;c.lineWidth=1.6;c.stroke();
+ if(hover!==null){
+  line(c,l,Y(hover),r,Y(hover),teal,1.1);
+  disc(c,A(Math.round(hover/DT)),Y(hover),3.6,orange,'white');
+ }
+ for(let k=-1;k<=1;k++)label(c,k,mid+k*(r-l)/2,b+13,'center',muted,11);
+ label(c,w<120?'Amp.':'Amplitude × gain',mid,h-6,'center',ink,w<150?11:12,true);
+}
+function draw(){
+ const x=pos(ix).toFixed(4).replace(/(\.\d\d)0+$/,'$1')+' m';
+ $('location').textContent='Antenna x = '+x;$('traceX').textContent='x = '+x;
+ const echoHTML=[...syn.events].sort((a,b)=>a.t[ix]-b.t[ix]).map(e=>{
+  const color=e.kind==='point'?'#ec7837':e.kind==='early'?muted:teal;
+  const faint=Math.abs(e.amp[ix])<.0001;
+  return '<div class="echo '+(faint?'faint':'')+'" title="Relative amplitude '+e.amp[ix].toFixed(4)+'"><i class="dot '+e.kind+'" style="background:'+color+'"></i>'+e.label+'<strong>'+(faint?'≈0 amp':e.t[ix].toFixed(1)+' ns')+'</strong></div>';
+ }).join('')||'<p class="hint">No reflectors</p>';
+ if($('echoes').dataset.previous!==echoHTML){$('echoes').innerHTML=echoHTML;$('echoes').dataset.previous=echoHTML}
+ $('readout').textContent=hover===null?'':hover.toFixed(2)+' ns  ·  '+syn.data[Math.round(hover/DT)*N+ix].toFixed(3);
+ earth();radar();trace();
+}
+$('material').innerHTML=materials.map((v,i)=>'<option value="'+i+'">'+v[0]+'</option>').join('')+'<option value="-1">Custom properties</option>';
+function controls(){
+ const q=m.layers[li],p=m.points[pi];
+ const buttons=(items,pick,type)=>items.map((_,i)=>
+  '<button class="tab" data-index="'+i+'" aria-pressed="'+(i===pick)+'"><i style="background:'+(type==='Layer'?palette[i]:'#e67332')+'"></i>'+type+' '+(type==='Layer'?letter(i):i+1)+'</button>').join('');
+ $('layers').innerHTML=buttons(m.layers,li,'Layer');
+ $('targets').innerHTML=buttons(m.points,pi,'Pipe');
+ $('eps').value=q.k;$('sigma').value=q.sigma;
+ $('material').value=materials.findIndex(v=>v[1]===q.k&&v[2]===q.sigma);
+ const top=li?m.layers[li-1].base:0;
+ $('addLayer').disabled=m.layers.length>=6||q.base-top<.199;
+ $('addLayer').title='Split the selected layer (minimum thickness 0.20 m, up to six layers)';
+ $('removeLayer').disabled=m.layers.length===1;
+ $('bottomField').hidden=li===m.layers.length-1;
+ $('base').min=round(top+.1);$('base').max=round((m.layers[li+1]?.base||Z)-.1);$('base').value=q.base;
+ $('speed').textContent='v = '+(.3/Math.sqrt(q.k)).toFixed(3)+' m/ns';
+ $('addPoint').disabled=m.points.length>=8;
+ $('empty').hidden=!!p;$('pointControls').hidden=!p;
+ if(p){
+  $('px').value=p.x;$('pz').value=p.z;
+  $('strength').value=p.a;$('strengthVal').textContent=p.a.toFixed(2);
+ }
+ $('gain').value=gain;$('gainVal').textContent=gain+'×';
+ $('freq').value=m.freq;$('freqVal').textContent=m.freq+' MHz';
+ $('window').selectedIndex=[0,50,75,100,150,200,300].indexOf(m.window);$('early').checked=m.early;
+}
+function update(){hover=null;controls();refresh()}
+function reset(){
+ m=example($('preset').selectedIndex);li=pi=0;ix=station(0);gain=1.5;
+ $('guides').checked=false;$('rays').checked=true;update();
+}
+$('preset').onchange=$('reset').onclick=reset;
+$('addLayer').onclick=()=>{
+ const l=m.layers[li],top=li?m.layers[li-1].base:0;
+ const next={...l,k:l.k===16?9:16,sigma:1};
+ l.base=round((l.base+top)/2);
+ m.layers.splice(li+1,0,next);li++;update();
+};
+$('removeLayer').onclick=()=>{
+ m.layers.splice(li,1);m.layers.at(-1).base=Z;
+ li=Math.min(li,m.layers.length-1);update();
+};
+$('addPoint').onclick=()=>{
+ const xs=[0,1,-1,.5,-.5,1.5,-1.5,1.8,-1.8];
+ const x=xs.find(x=>m.points.every(p=>Math.abs(x-p.x)>.13));
+ pi=m.points.length;
+ m.points.push({x,z:round(.7+(pi%5)*.35),a:-.75});
+ ix=station(x);update();
+};
+$('removePoint').onclick=()=>{m.points.splice(pi,1);pi=Math.max(0,pi-1);update()};
+for(const id of ['targets','layers'])$(id).onclick=e=>{
+ const btn=e.target.closest('button');if(!btn)return;
+ if(id==='layers')li=+btn.dataset.index;else pi=+btn.dataset.index;
+ controls();draw();$(id).children[+btn.dataset.index].focus({preventScroll:true});
+};
+$('material').onchange=()=>{
+ const v=materials[+$('material').value];
+ if(v){Object.assign(m.layers[li],{k:v[1],sigma:v[2]});update()}
+ else $('eps').focus();
+};
+for(const [id,key] of Object.entries({eps:'k',sigma:'sigma',base:'base',px:'x',pz:'z'})){
+ $(id).onchange=()=>{
+  const el=$(id),obj=id.startsWith('p')?m.points[pi]:m.layers[li];
+  if(el.value!==''&&Number.isFinite(el.valueAsNumber))
+   obj[key]=round(clamp(el.valueAsNumber,+el.min,+el.max));
+  update();
+ };
+ $(id).onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+}
+$('strength').oninput=e=>{m.points[pi].a=+e.target.value;$('strengthVal').textContent=(+e.target.value).toFixed(2);refresh()};
+$('freq').oninput=e=>{m.freq=+e.target.value;$('freqVal').textContent=m.freq+' MHz';refresh()};
+$('gain').oninput=e=>{gain=+e.target.value;$('gainVal').textContent=gain+'×';refresh()};
+$('window').onchange=e=>{m.window=parseFloat(e.target.value);update()};
+$('early').onchange=e=>{m.early=e.target.checked;refresh()};
+$('guides').onchange=$('rays').onchange=draw;
+function coords(e){
+ const id=e.currentTarget.id,rect=e.currentTarget.getBoundingClientRect(),a=boxes[id];
+ const u=e.clientX-rect.left,v=e.clientY-rect.top;
+ return {u,v,x:clamp(4*(u-a.l)/(a.r-a.l)-2,-2,2),f:clamp((v-a.top)/(a.b-a.top),0,1)};
+}
+function modelHit(u,v){
+ const {X,Y,top}=boxes.earth;
+ if(v<top)return 'antenna';
+ const j=m.points.findIndex(p=>Math.hypot(X(p.x)-u,Y(p.z)-v)<=13);
+ if(j>=0)return ['pipe',j];
+ const k=m.layers.findIndex(l=>l.base<Z&&Math.abs(v-Y(l.base))<7);
+ return k>=0?['base',k]:null;
+}
+function move(e){
+ const id=e.currentTarget.id,{x,f,u,v}=coords(e);
+ if(drag&&drag.id!==id)return;
+ if(id==='earth'&&!drag){
+  const hit=modelHit(u,v);
+  $('earth').style.cursor=hit?.[0]==='base'?'ns-resize':hit?'grab':'pointer';return;
+ }
+ if(id!=='earth')hover=Math.round(f*(syn.nt-1))*DT;
+ if(drag){
+  if(drag.kind==='pipe'){
+   Object.assign(m.points[pi],{x:round(x),z:round(clamp(f*Z,.05,Z))});
+   update();return;
+  }
+  if(drag.kind==='base'){
+   m.layers[li].base=round(clamp(f*Z,+$('base').min,+$('base').max));
+   update();return;
+  }
+  if(drag.kind==='antenna')ix=station(x);
+ }
+ draw();
+}
+for(const id of ['earth','scan','trace']){
+ const el=$(id);
+ el.onpointerdown=e=>{
+  if(e.button!==0)return;
+  const {u,v,f}=coords(e);
+  let kind=id==='trace'?'time':'antenna';
+  if(id==='earth'){
+   const hit=modelHit(u,v);
+   if(!hit){
+    li=m.layers.findIndex(l=>l.base>=f*Z);controls();draw();return;
+   }
+   if(Array.isArray(hit)){
+    kind=hit[0];if(kind==='pipe')pi=hit[1];else li=hit[1];
+    controls();draw();
+   }
+  }
+  drag={kind,id};el.setPointerCapture(e.pointerId);
+  if(kind==='antenna'||kind==='time')move(e);
+ };
+ el.onpointermove=move;
+ el.onlostpointercapture=()=>{drag=null};
+ el.onpointerleave=()=>{if(!drag){hover=null;draw()}};
+ el.onkeydown=e=>{
+  const dir={ArrowLeft:-1,ArrowRight:1}[e.key];
+  if(dir){e.preventDefault();ix=clamp(ix+dir*(e.shiftKey?8:1),0,N-1);draw()}
+ };
+}
+$('export').onclick=()=>{
+ const lines=['time_ns,'+Array.from({length:N},(_,i)=>'x_'+pos(i).toFixed(4)+'_m').join(',')];
+ for(let j=0;j<syn.nt;j++){
+  const row=Array.from(syn.data.subarray(j*N,(j+1)*N),a=>a===0?'0':a.toPrecision(6));
+  lines.push((j*DT).toFixed(2)+','+row.join(','));
+ }
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));
+ link.download='gpr_radargram.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+};
+reset();
+new ResizeObserver(()=>{cancelAnimationFrame(pending);pending=requestAnimationFrame(draw)}).observe(document.querySelector('.plots'));
+</script>
+</html>

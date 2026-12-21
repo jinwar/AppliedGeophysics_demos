@@ -74,6 +74,7 @@ for stem, folder in [('sampling_browser', 'sampling_aliasing'), ('fourier_browse
     build_app(stem, folder)
 (OUT / '.nojekyll').touch()
 (OUT / 'eddy_currents.html').write_bytes((ROOT / 'eddy_currents.html').read_bytes())
+(OUT / 'gpr.html').write_bytes((ROOT / 'gpr.html').read_bytes())
 (OUT / 'index.html').write_text('''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Applied Geophysics II · Interactive laboratories</title>
@@ -90,6 +91,7 @@ for stem, folder in [('sampling_browser', 'sampling_aliasing'), ('fourier_browse
 <article><small>TIME-DOMAIN ELECTROMAGNETICS</small><h2>Eddy currents after shutoff</h2><p>Follow current in map and section views as you vary conductivity and layer depth.</p><a href="eddy_currents.html">Open the diffusion lab →</a></article>\n<article><small>LABORATORY 04 · WEEKS 3–4</small><h2>TDEM sounding</h2><p>Explore EM diffusion, loop size, time gates, and non-unique layered-earth fits.</p><a href="tdem_browser.html">Open the TDEM laboratory →</a></article>
 <article><small>LABORATORY 05 · WEEK 5</small><h2>FDEM depth sensitivity</h2><p>Compare coil geometries, in-phase and quadrature responses, and apparent conductivity.</p><a href="fdem_browser.html">Open the FDEM laboratory →</a></article>
 <article><small>LABORATORY 06 · WEEK 1</small><h2>Wavelength, attenuation &amp; resolution</h2><p>Animate 2-D acoustic waves and compare receiver arrays for a buried circular anomaly.</p><a href="acoustic_browser.html">Open the acoustic laboratory →</a></article>
+<article><small>LABORATORY 07 · WEEK 6</small><h2>Ground-penetrating radar</h2><p>Build a layered earth, move buried pipes, and compare a single trace with the synthetic radargram.</p><a href="gpr.html">Open the radar laboratory →</a></article>
 <footer><small>Explore → Predict → Explain</small></footer></main></body></html>''')
 print(f'Static site built in {OUT}')
 

@@ -194,3 +194,23 @@ seconds. Scattering is a forward response, not a reconstructed image or inversio
 Tests cover arrival times, symmetry, grid refinement, attenuation, and zero-contrast
 subtraction. Run time is device-dependent; the browser executes four NumPy runs
 in a worker only when requested.
+
+## Ground-penetrating radar · Week 6
+
+[Open the radar lab](https://jinwar.github.io/AppliedGeophysics_demos/gpr.html).
+The standalone `gpr.html` also opens offline. No packages or server required.
+Run `node scripts/test_gpr.cjs` to verify the forward model. The Pages build
+copies the same HTML into the published site.
+
+Edit up to six horizontal units and eight point targets. Drag contacts and
+targets or use the numerical controls. Click the radargram or use the left
+and right keys to select a trace. Shift moves eight traces per keypress.
+The default scene follows Figure 3 with events at 3, 20 and 37 ns.
+Download CSV for time in ns and 321 columns of signed relative amplitudes.
+The display gain, arrival overlays and ray guides do not change the export.
+
+Zero-offset primary rays obey Snell's law in nonmagnetic low-loss layers.
+A Ricker pulse is centered at each arrival. Amplitudes use low-loss absorption,
+normal-incidence reflection and transmission coefficients, and a simple
+depth/path-length factor for point returns. Frequency controls pulse width.
+No multiples, full-wave diffraction, dielectric dispersion or antenna modeling.
