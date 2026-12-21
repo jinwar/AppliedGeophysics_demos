@@ -251,7 +251,7 @@ nav{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap
    <section id="signalPanel">
     <div class="heading"><h2>Recorded waveform</h2><output id="timeNow">0.00 ns</output></div>
     <div id="signalBox"><canvas id="signal" aria-label="Receiver electric field versus time. Click or drag to seek."></canvas></div>
-    <div class="row bar" id="traceInfo"><label><input type="checkbox" id="compress" checked>Enhance weak echoes</label><output id="sampleValue"></output></div>
+    <div class="row bar" id="traceInfo"><label><input type="checkbox" id="echoGain" checked>Amplify late echoes</label><output id="sampleValue"></output></div>
     <div class="row"><h2>Predicted arrivals</h2><label><input type="checkbox" id="markers" checked>Show times</label></div>
     <div id="events"></div>
     <p class="hint">Select an arrival to pause at its predicted time. The vertical line marks the current time on the trace.</p>
@@ -273,10 +273,10 @@ nav{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap
  <details>
   <summary>How to read the animation</summary>
   <p><b>Follow a pulse.</b> The transmitter and receiver share the surface location marked Tx/Rx. Change the antenna position, layers, pipes, frequency or recording window in the first tab. Return here to simulate the new model. The two views share the same geometry, with equal distance and depth scales in the animation.</p>
-  <p><b>Time zero</b> is the peak of the transmitted Ricker pulse. Playback starts just before zero to show its buildup. The trace samples the total electric field at the receiver, including the source pulse. The illustrative 3 ns coupling pulse in the radargram is specific to the first tab.</p>
+  <p><b>Time zero</b> is the peak of the transmitted Ricker pulse. Playback starts just before zero to show its buildup. Both tabs use the same Ricker wavelet and center frequency. In uniform ground, the receiver records a positive central peak between two equal negative lobes. Reflections and scattering can change the shape of the returning pulse. The illustrative 3 ns coupling pulse in the radargram is specific to the first tab.</p>
   <p><b>Look for the returning wave.</b> A pulse reflects and transmits at a layer boundary. A compact target scatters energy in many directions. The first tab predicts primary travel times using rays. Here a wave has finite duration, so an arrival marker can fall between peaks. Multiple reflections may appear too.</p>
-  <p><b>Amplitude.</b> Colors indicate the sign and strength of the electric field perpendicular to the section. Field gain changes only the image. The trace is normalized by its largest absolute amplitude. Enhance weak echoes compresses the vertical scale with a symmetric inverse hyperbolic sine function. Uncheck it for linear amplitude. The readout and CSV use linear values.</p>
-  <p><b>Numerical model.</b> A two-dimensional finite-difference time-domain calculation advances Eᵧ, Hₓ and H<sub>z</sub> in nonmagnetic layers with constant permittivity and conductivity. A line source excites the field. Absorbing boundaries surround the model. The uppermost layer extends into the absorber above the antenna, so there is no air wave or surface reflection. The trace represents the electric field in relative units, without instrument electronics.</p>
+  <p><b>Amplitude.</b> Colors indicate the sign and strength of the electric field perpendicular to the section. Field gain changes only the image. The trace is normalized by its largest absolute amplitude. With <b>Amplify late echoes</b> selected, the display gain increases smoothly after the source pulse and reaches the factor shown at the gray dashed line. Clear the checkbox to compare amplitudes across the entire trace. Display gain leaves the readout and CSV unchanged.</p>
+  <p><b>Numerical model.</b> A two-dimensional finite-difference time-domain calculation advances Eᵧ, Hₓ and H<sub>z</sub> in nonmagnetic layers with constant permittivity and conductivity. We first calculate the source current that produces a Ricker electric field at the antenna in a uniform model of the top layer. We then apply that current in your model and record the total field, including returning echoes. Absorbing boundaries surround the model. The uppermost layer extends into the absorber above the antenna, so there is no air wave or surface reflection. The trace represents the electric field in relative units, without instrument electronics.</p>
   <p><b>Pipe approximation.</b> Each point becomes a small, smooth dielectric inclusion. A negative strength raises permittivity, a positive strength lowers it toward a minimum of 1, and zero removes the contrast. The inclusion is sized for the grid. Its scattering strength is qualitative and does not represent a measured pipe diameter or metal conductivity.</p>
  </details>
 </div>
@@ -352,6 +352,11 @@ function path(layers,pipe,x){
  }
  return {t,amp:amp*pipe.z/length,nodes};
 }
+// f in MHz and t in ns, with unit positive peak at t = 0.
+function ricker(t,f){
+ const q=(Math.PI*f/1000*t)**2;
+ return (1-2*q)*Math.exp(-q);
+}
 function simulate(m){
  const layers=prepare(m.layers),events=[];
  function flat(label,t,amp,kind,index=0){
@@ -376,8 +381,7 @@ function simulate(m){
   const t=e.t[i],a=e.amp[i];
   const first=Math.max(0,Math.floor((t-5/w)/DT)), last=Math.min(nt-1,Math.ceil((t+5/w)/DT));
   for(let j=first;j<=last;j++){
-   const q=(w*(j*DT-t))**2;
-   data[j*N+i]+=a*(1-2*q)*Math.exp(-q);
+   data[j*N+i]+=a*ricker(j*DT-t,m.freq);
   }
  }
  return {layers,events,window,nt,data};
@@ -725,7 +729,10 @@ function waveSolve(input, emit){
     vmax=Math.max(vmax,v(k[q]));
    }
  }
- const dt=.5*dx/vmax, pre=Math.ceil(1.6/(f*dt)), steps=Math.ceil(end/dt);
+ const dt=.5*dx/vmax,steps=Math.ceil(end/dt);
+ // Include the exact wavelet peak in the animation and the full-resolution trace.
+ const stride=Math.max(1,Math.floor(1/(12*f*dt)));
+ const pre=stride*Math.ceil(1.6/(f*dt*stride));
  // Staggered fourth-order curl, second-order leapfrog in time. The magnetic
  // components are scaled so the spatial stencil carries the factor 1/24.
  const decay=new Float32Array(cells),coef=new Float32Array(cells);
@@ -734,37 +741,78 @@ function waveSolve(input, emit){
   decay[q]=(1-loss)/(1+loss);
   coef[q]=(v(k[q])*dt/dx)**2/(576*(1+loss));
  }
- // Convolutional perfectly matched layers. Only the boundary strips need memory.
- function absorbingStrip(xAxis){
-  const count=xAxis?nx:nz,lines=xAxis?nz:nx;
-  const step=xAxis?1:nx,row=xAxis?nx:1;
-  const width=pad-2, nc=2*width*lines;
-  const mag=new Float32Array(nc),elec=new Float32Array(nc);
-  const cm=new Float32Array(nc),ce=new Float32Array(nc),indices=new Int32Array(nc);
-  let n=0;
-  for(let j=2;j<lines-2;j++)for(let side=0;side<2;side++)for(let i=2;i<pad;i++){
-   const q=row*j+(side?count-1-i:i)*step;
-   const attenuation=1.6*vmax*dt/dx;
-   indices[n]=q;
-   cm[n]=Math.exp(-attenuation*((pad-i+(side ? .5 : -.5))/width)**3);
-   ce[n]=Math.exp(-attenuation*((pad-i)/width)**3);
-   n++;
-  }
-  return function absorb(field,out,electric){
-   const memory=electric?elec:mag, c=electric?ce:cm;
-   for(let j=0;j<n;j++){
-    const q=indices[j],i=electric?q-step:q;
-    const grad=27*(field[i+step]-field[i])-(field[i+step+step]-field[i-step]);
-    const psi=c[j]*memory[j]+(c[j]-1)*grad;
-    memory[j]=psi;out[q]+=electric?coef[q]*psi:psi;
+ // The same update advances the uniform reference grid and the actual model.
+ function grid(nx,nz,coef,decay){
+  const cells=nx*nz;
+  // Convolutional perfectly matched layers. Only the boundary strips need memory.
+  function absorbingStrip(xAxis){
+   const count=xAxis?nx:nz,lines=xAxis?nz:nx;
+   const step=xAxis?1:nx,row=xAxis?nx:1;
+   const width=pad-2, nc=2*width*lines;
+   const mag=new Float32Array(nc),elec=new Float32Array(nc);
+   const cm=new Float32Array(nc),ce=new Float32Array(nc),indices=new Int32Array(nc);
+   let n=0;
+   for(let j=2;j<lines-2;j++)for(let side=0;side<2;side++)for(let i=2;i<pad;i++){
+    const q=row*j+(side?count-1-i:i)*step;
+    const attenuation=1.6*vmax*dt/dx;
+    indices[n]=q;
+    cm[n]=Math.exp(-attenuation*((pad-i+(side ? .5 : -.5))/width)**3);
+    ce[n]=Math.exp(-attenuation*((pad-i)/width)**3);
+    n++;
    }
-  };
+   return function absorb(field,out,electric){
+    const memory=electric?elec:mag, c=electric?ce:cm;
+    for(let j=0;j<n;j++){
+     const q=indices[j],i=electric?q-step:q;
+     const grad=27*(field[i+step]-field[i])-(field[i+step+step]-field[i-step]);
+     const psi=c[j]*memory[j]+(c[j]-1)*grad;
+     memory[j]=psi;out[q]+=electric?coef[q]*psi:psi;
+    }
+   };
+  }
+  const absorbX=absorbingStrip(true),absorbZ=absorbingStrip(false);
+  const now=new Float32Array(cells),gx=new Float32Array(cells),gz=new Float32Array(cells);
+  function advanceField(){
+   for(let j=2;j<nz-2;j++){
+    const limit=(j+1)*nx-2;
+    for(let q=j*nx+2;q<limit;q++){
+     gx[q]+=27*(now[q+1]-now[q])-(now[q+2]-now[q-1]);
+     gz[q]+=27*(now[q+nx]-now[q])-(now[q+2*nx]-now[q-nx]);
+    }
+   }
+   absorbX(now,gx,false);absorbZ(now,gz,false);
+   for(let j=2;j<nz-2;j++){
+    const limit=(j+1)*nx-2;
+    for(let q=j*nx+2;q<limit;q++){
+     const div=27*(gx[q]-gx[q-1]+gz[q]-gz[q-nx])
+      -(gx[q+1]-gx[q-2]+gz[q+nx]-gz[q-2*nx]);
+     now[q]=decay[q]*now[q]+coef[q]*div;
+    }
+   }
+   absorbX(gx,now,true);absorbZ(gz,now,true);
+  }
+  return {now,advanceField};
  }
- const absorbX=absorbingStrip(true),absorbZ=absorbingStrip(false);
- const now=new Float32Array(cells),gx=new Float32Array(cells),gz=new Float32Array(cells);
+ // A Ricker current does not yield a Ricker electric field. Calibrate the
+ // additive drive on a small, uniform patch of the top layer with identical
+ // spatial/temporal steps. Only the reference field is prescribed. In the
+ // survey model the drive is independent of the field, so echoes are retained.
+ function calibrate(){
+  const side=2*(pad+12)+1,q=(side*side-1)/2;
+  const patch=grid(side,side,new Float32Array(side*side).fill(coef[source]),
+    new Float32Array(side*side).fill(decay[source]));
+  const drive=new Float32Array(pre+steps+1);
+  for(let step=-pre;step<=steps;step++){
+   patch.advanceField();
+   const target=ricker(step*dt,frequency);
+   drive[step+pre]=target-patch.now[q];
+   patch.now[q]=target;
+  }
+  return drive;
+ }
+ const drive=calibrate(),{now,advanceField}=grid(nx,nz,coef,decay);
  const recorded=new Float32Array(steps+pre+1);
  // Keep playback bounded even for long records. Store signed, compressed snapshots.
- const stride=Math.max(1,Math.floor(1/(12*f*dt)));
  const nFrames=Math.ceil((steps+pre)/stride)+1;
  const scale=Math.min(density,96,Math.floor(Math.sqrt(6600000/nFrames))),w=4*scale+1,h=3*scale+1;
  const indices=new Int32Array(w*h),frames=new Int8Array(w*h*nFrames);
@@ -776,25 +824,8 @@ function waveSolve(input, emit){
  const framePeaks=new Float32Array(nFrames);
  const nextUpdate=Math.max(1,Math.floor((steps+pre)/60));
  for(let step=-pre;step<=steps;step++){
-  for(let j=2;j<nz-2;j++){
-   const limit=(j+1)*nx-2;
-   for(let q=j*nx+2;q<limit;q++){
-    gx[q]+=27*(now[q+1]-now[q])-(now[q+2]-now[q-1]);
-    gz[q]+=27*(now[q+nx]-now[q])-(now[q+2*nx]-now[q-nx]);
-   }
-  }
-  absorbX(now,gx,false);absorbZ(now,gz,false);
-  for(let j=2;j<nz-2;j++){
-   const limit=(j+1)*nx-2;
-   for(let q=j*nx+2;q<limit;q++){
-    const div=27*(gx[q]-gx[q-1]+gz[q]-gz[q-nx])
-     -(gx[q+1]-gx[q-2]+gz[q+nx]-gz[q-2*nx]);
-    now[q]=decay[q]*now[q]+coef[q]*div;
-   }
-  }
-  absorbX(gx,now,true);absorbZ(gz,now,true);
-  const r2=(Math.PI*f*step*dt)**2;
-  now[source]+=(1-2*r2)*Math.exp(-r2)*dt*f;
+  advanceField();
+  now[source]+=drive[step+pre];
   recorded[step+pre]=now[source];peak=Math.max(peak,Math.abs(now[source]));
   if((step+pre)%stride===0||step===steps){
    const base=frame++*indices.length;
@@ -886,9 +917,16 @@ function waveform(){
  const {c,w,h}=surface('signal');
  const l=44,r=w-12,t=12,b=h-38,mid=(t+b)/2;
  const start=movie?timeAt(0):-1600/m.freq,end=movie?timeAt(movie.nFrames-1):syn.window;
- const enhanced=$('compress').checked;
+ // A constant gain on late arrivals preserves pulse shape and relative echo sizes.
+ const boost=movie&&$('echoGain').checked?movie.echoGain:1;
+ const shown=(j,y)=>{
+  if(boost===1||j<=movie.gainStart)return y;
+  if(j>=movie.gainEnd)return boost*y;
+  const a=(j-movie.gainStart)/(movie.gainEnd-movie.gainStart);
+  return y*(1+(boost-1)*a*a*(3-2*a));
+ };
  const X=s=>l+(s-start)/(end-start)*(r-l);
- const Y=y=>mid-.5*(b-t)*(enhanced?Math.asinh(2500*y)/Math.asinh(2500):y);
+ const Y=y=>mid-.5*(b-t)*y;
  bounds={l,r,start,end};
  c.fillStyle='#f5f8fa';c.fillRect(l,t,r-l,b-t);
  const tick=end<60?10:end<120?20:end<210?40:50;
@@ -897,7 +935,7 @@ function waveform(){
   line(c,X(n),t,X(n),b,'#e2eaee');
   label(c,n,X(n),b+12,'center',muted,11);
  }
- for(let y of (enhanced?[1,.01,0,-.01,-1]:[1,.5,0,-.5,-1])){
+ for(let y of [1,.5,0,-.5,-1]){
   line(c,l,Y(y),r,Y(y),y===0?'#8ba1ad':'#dce6ea');
   label(c,y,l-6,Y(y),'right',muted,11);
  }
@@ -905,15 +943,20 @@ function waveform(){
  if(!movie)return;
  const i=indexAt(frame),s=timeAt(frame),amp=movie.recorded[i]/movie.peak;
  if($('markers').checked)for(const p of picks){
-  if(p.time>end)continue;
+  if(p.kind==='source'||p.time>end)continue;
   line(c,X(p.time),t,X(p.time),b,p.kind==='point'?orange:teal,1.4,[4,4]);
+ }
+ if(boost>1){
+  const g=X((movie.gainEnd-movie.pre)*movie.dt);
+  line(c,g,t,g,b,'#7893a8',1,[2,3]);
+  label(c,'×'+boost,g+4,t+10,'left',muted,11,true);
  }
  const u=X(s);
  c.fillStyle='#dde6e956';c.fillRect(u,t,r-u,b-t);
  c.beginPath();
- for(let j=0;j<=i;j++)c.lineTo(X((j-movie.pre)*movie.dt),Y(movie.recorded[j]/movie.peak));
+ for(let j=0;j<=i;j++)c.lineTo(X((j-movie.pre)*movie.dt),Y(shown(j,movie.recorded[j]/movie.peak)));
  c.strokeStyle=ink;c.lineWidth=1.7;c.stroke();
- line(c,u,t,u,b,'#bf4b1c',1.6);disc(c,u,Y(amp),4,'#ce551d','white');
+ line(c,u,t,u,b,'#bf4b1c',1.6);disc(c,u,Y(shown(i,amp)),4,'#ce551d','white');
  $('sampleValue').textContent='Eᵧ / peak = '+(Math.abs(amp)<.0001?'0.0000':amp.toFixed(4));
  $('timeNow').textContent=s.toFixed(2)+' ns';
  $('waveTime').value=frame;
@@ -963,7 +1006,8 @@ function play(){
 function arrivalButtons(){
  picks=syn.events.filter(e=>e.kind!=='early'&&(e.kind==='point'?m.points[e.index].a!==0:Math.abs(syn.layers[e.index].R)>1e-8))
  .map(e=>({label:e.label,kind:e.kind,time:e.t[ix]})).sort((a,b)=>a.time-b.time);
- $('events').innerHTML=picks.map((p,n)=>'<button data-n="'+n+'" '+(p.time>syn.window?'disabled title="Outside the time window"':'')+'><i class="dot '+p.kind+'" style="background:'+(p.kind==='point'?'#eb7638':teal)+'"></i>'+p.label+' <b>'+p.time.toFixed(1)+' ns</b></button>').join('')||'<small>No primary reflectors in this model.</small>';
+ picks.unshift({label:'Ricker',kind:'source',time:0});
+ $('events').innerHTML=picks.map((p,n)=>'<button data-n="'+n+'" '+(p.time>syn.window?'disabled title="Outside the time window"':'')+'><i class="dot '+p.kind+'" style="background:'+(p.kind==='point'?'#eb7638':p.kind==='source'?ink:teal)+'"></i>'+p.label+' <b>'+p.time.toFixed(1)+' ns</b></button>').join('');
 }
 function endWorker(){
  if(worker){worker.terminate();worker=null}
@@ -989,7 +1033,7 @@ function simulateField(){
   $('percent').hidden=true;
  }
  // The embedded worker also runs from an offline copy of this page.
- const source=waveSolve.toString()+'\nonmessage=({data})=>{const r=waveSolve(data,p=>postMessage(p));postMessage(r,[r.frames.buffer,r.framePeaks.buffer,r.recorded.buffer])}';
+ const source=ricker.toString()+'\n'+waveSolve.toString()+'\nonmessage=({data})=>{const r=waveSolve(data,p=>postMessage(p));postMessage(r,[r.frames.buffer,r.framePeaks.buffer,r.recorded.buffer])}';
  const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
  try{
   const job=new Worker(url);worker=job;
@@ -998,11 +1042,18 @@ function simulateField(){
    if(worker!==job)return;
    if(typeof data==='number'){$('percent').value=data;return}
    endWorker();movie=data;cacheKey=key;
+   // The incident pulse has decayed below 1e-6 by 1.4 periods.
+   movie.gainStart=data.pre+Math.ceil(1400/(data.fMHz*data.dt));
+   movie.gainEnd=movie.gainStart+Math.ceil(300/(data.fMHz*data.dt));
+   let latePeak=0;
+   for(let j=movie.gainStart;j<data.recorded.length;j++)
+    latePeak=Math.max(latePeak,Math.abs(data.recorded[j]));
+   movie.echoGain=latePeak>0?clamp(Math.floor(.88*data.peak/latePeak),1,250):1;
    mapImage.width=data.w;mapImage.height=data.h;bitmap=mapCtx.createImageData(data.w,data.h);
    $('waveTime').max=movie.nFrames-1;
    $('startTime').textContent=timeAt(0).toFixed(1)+' ns';
    $('endTime').textContent=syn.window+' ns';
-   $('waveNote').textContent='2D finite differences · Grid spacing '+(data.dx*100).toFixed(2)+' cm · Time step '+(data.dt*1000).toFixed(1)+' ps · Time zero marks the source peak. Return to the first tab to edit the model.';
+   $('waveNote').textContent='2D finite differences · Grid spacing '+(data.dx*100).toFixed(2)+' cm · Time step '+(data.dt*1000).toFixed(1)+' ps · The Ricker wavelet peaks at 0 ns. Return to the first tab to edit the model.';
    busy(false);
    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)jumpTime(0);else play();
   };
@@ -1034,7 +1085,7 @@ $('nextWave').onclick=()=>chooseFrame(frame+1);
 $('prevWave').onclick=()=>chooseFrame(frame-1);
 $('waveTime').oninput=e=>chooseFrame(+e.target.value);
 $('sensitivity').oninput=$('outlines').onchange=electricField;
-$('compress').onchange=$('markers').onchange=waveform;
+$('echoGain').onchange=$('markers').onchange=waveform;
 $('events').onclick=e=>{
  const btn=e.target.closest('button');
  if(btn&&movie)jumpTime(picks[+btn.dataset.n].time);

@@ -221,12 +221,19 @@ Select a station on the radargram, then open the second tab. A browser worker
 solves the 2D Maxwell system (out-of-plane electric field) with the same
 station, model, frequency and time window. A fourth-order staggered stencil
 and leapfrog time integration use a Courant number of 0.5 and convolutional
-absorbing boundaries. The source is a line current with a Ricker time history
-centered at zero. The grid adapts to the shortest background wavelength.
+absorbing boundaries. The same Ricker function sets the radargram wavelet
+and the incident electric field at the antenna. A small uniform reference
+grid determines the line current needed to generate that pulse in the top
+layer. Adding this current to the survey model leaves the receiver free to
+record echoes. The Ricker peak falls on the frame at 0 ns. The radargram's
+illustrative coupling arrival remains at 3 ns. The grid adapts to the shortest
+background wavelength.
 High frequencies and large permittivities can take longer to simulate.
 
 The displayed field uses compressed snapshots. The waveform and CSV use the
 full time sampling at the co-located receiver, including the source pulse.
+Optional display gain increases smoothly after the pulse, then applies one
+constant multiplier to late echoes. The CSV retains the original amplitudes.
 Ray predictions from the first tab are timing guides. Finite bandwidth,
 multiples and the different scattering model affect phase and amplitude.
 Small Gaussian permittivity perturbations represent the pipes. No air layer,
