@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wavelength and vertical resolution · Applied Geophysics II</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#132f44;--muted:#52697a;--teal:#00756f;--rust:#b34b1c;--line:#d3e0e5}
+body{background:#eef3f5;color:var(--ink);margin:0;font:14px/1.44 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1460px;margin:auto;padding:18px 2.3vw 30px}
+header,.brand,.row,.tabs,.key,.tags{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+.brand svg{width:46px}
+small,.key,footer,p{color:var(--muted)}
+small{font-size:11px;font-weight:730;letter-spacing:1.5px;color:var(--teal)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(21px,2.2vw,30px);letter-spacing:-.75px;line-height:1.22}
+h2{font-size:17px;letter-spacing:-.3px}h3{font-size:14px}
+button,input{font:inherit;color:inherit;accent-color:var(--teal);cursor:pointer}
+button,input[type=number]{background:white;border:1px solid #c4d4db;border-radius:7px;padding:7px 11px;font-weight:570}
+button:hover{border-color:var(--teal)}
+.tabs{background:#dfe8ec;border-radius:10px;gap:3px;padding:4px}
+.tabs button{border:none;background:none;padding:6px 16px;color:var(--muted)}
+.tabs [aria-pressed=true]{background:#fff;color:#006059;box-shadow:0 1px 4px #18364f28}
+.layout{display:grid;grid-template-columns:clamp(295px,26vw,355px) minmax(0,1fr);gap:14px;margin-top:17px}
+section,aside,details{background:white;border-radius:13px;border:1px solid var(--line)}
+section{padding:15px 19px;min-width:0}
+.panel{padding:14px 16px}
+.panel+.panel,article+article{border-top:1px solid var(--line)}
+label{display:flex;align-items:center;gap:6px;font-size:13px}
+input[type=range]{width:100%;margin:6px 0 2px}
+input[type=number]{min-width:0;width:100%;padding:6px;text-align:right;cursor:text}
+input:invalid{outline:2px solid var(--rust)}
+output{font-weight:680;color:var(--teal)}
+.control{margin-top:11px}
+table{width:100%;border-spacing:0 6px;font-size:13px;table-layout:fixed}
+th{font-weight:550;color:var(--muted);font-size:12px;text-align:right}
+td,th{padding:0 3px}td:first-child,th:first-child{text-align:left}
+td:first-child{border-left:6px solid #c5d5df;padding-left:7px}
+tr:nth-child(2) td:first-child{border-color:#e5b776}
+td:last-child{text-align:right}
+.key{font-size:12px;gap:13px}.key b{display:inline-block;width:20px;border-bottom:3px solid var(--ink);margin:0 5px 3px 0}
+.key .a{border-bottom:2px dashed var(--teal)}.key .b{border-bottom:2px dotted var(--rust)}
+article{padding:14px 0 4px}
+.freq{font-weight:720;color:var(--teal);font-size:17px}
+.tags{font-size:13px;gap:16px}
+.tags strong{color:var(--teal)}
+canvas{width:100%;height:clamp(150px,22vh,275px);display:block}
+#explore{padding:12px 14px;background:#eff8f7;border-left:3px solid var(--teal);border-radius:3px;color:#154c51}
+#timing{margin:6px 0 2px;font-size:13px;color:var(--muted)}
+#layers{height:100px;margin:3px 0 6px}
+details{padding:12px 16px;margin-top:14px} summary{cursor:pointer;font-weight:650}p{margin:8px 0 0}
+@media(max-width:880px){.layout{grid-template-columns:265px minmax(0,1fr)}.panel,section{padding:12px}.tags{gap:8px;font-size:12px}canvas{height:175px}}
+@media(max-width:730px){.layout{display:flex;flex-direction:column}.panel{padding:11px 14px}.frequencies{display:grid;grid-template-columns:1fr 1fr;gap:12px}#layers{height:85px}header{gap:16px}.brand svg{width:34px}.brand{flex-wrap:nowrap}h1{font-size:20px}main{padding:12px}section{order:-1}canvas{height:138px}.tags{gap:6px}article{padding:8px 0}.freq{font-size:15px}#explore{font-size:13px}.key{gap:8px}}
+</style>
+<main>
+<header><div class="brand">
+ <svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#12374b"/><path d="M7 14h34M7 36h34" stroke="#8fd4c9" stroke-width="2"/><path d="M7 31Q24 2 41 31M7 37Q24 8 41 37" stroke="white" stroke-width="1.7"/><circle cx="24" cy="14" r="3.5" fill="#ff9951"/></svg>
+<div><small>APPLIED GEOPHYSICS II</small><h1>Wavelength and vertical resolution</h1></div></div>
+<div class="row"><div class="tabs" role="group" aria-label="Wave type"><button id="gpr" aria-pressed="true">GPR</button><button id="seis" aria-pressed="false">Seismic</button></div><button id="reset">↺ Reset</button></div>
+</header>
+<div class="layout">
+<aside>
+<div class="panel">
+<h2>Ricker wavelets</h2>
+<div class="frequencies" id="freqs"></div>
+</div>
+<div class="panel">
+<h2>Three-layer model</h2>
+<div id="geometry"></div>
+<table><thead id="columns"></thead><tbody id="media"></tbody></table>
+<canvas id="layers" aria-label="Depth section showing the upper medium, target layer and lower medium"></canvas>
+<label><input type="checkbox" id="physical">Use reflection coefficients</label>
+<p id="coef"></p>
+</div>
+</aside>
+<section>
+<div class="row"><h2>Reflections at normal incidence</h2>
+<div class="key"><span><b></b>Sum</span><span><b class="a"></b>Top</span><span><b class="b"></b>Base</span></div></div>
+<div id="timing"></div>
+<article><div class="row"><div class="freq" id="head0"></div><div class="tags" id="metric0"></div></div><canvas id="trace0" aria-label="Trace A"></canvas></article>
+<article><div class="row"><div class="freq" id="head1"></div><div class="tags" id="metric1"></div></div><canvas id="trace1" aria-label="Trace B"></canvas></article>
+<p id="explore" aria-live="polite"></p>
+</section>
+</div>
+<details><summary>How do the two reflections combine?</summary>
+<p><b>Try it.</b> In GPR mode the starting model reproduces Figure 10. Set both frequencies to 100 MHz, then increase B to 500 MHz. Watch the solid trace while the two interface times stay fixed. Next, make the bed thinner. Switch to Seismic and try the same experiment with a bed several meters thick.</p>
+<p><b>Travel time.</b> The top echo arrives at 2d/v₁ for burial depth d. The base echo arrives 2h/v₂ later for thickness h. Each colored curve is a Ricker wavelet centered at one of those times. The trace is their signed sum. The shaded interval shows the time the pulse spends traveling down and back through the bed.</p>
+<p><b>Resolution.</b> The wavelength in the bed is λ = v₂/f. The quarter-wavelength estimate h ≈ λ/4 corresponds to a time separation of half a period. This is a guide. Pulse shape, noise and contrast also matter. Try matching the properties on either side of one interface with reflection coefficients enabled. What happens to that echo?</p>
+<p><b>Amplitudes.</b> The default uses +1 and −1 to isolate interference. With physical coefficients, R = (Z₂ − Z₁)/(Z₂ + Z₁) at each interface. For nonmagnetic GPR, the electric field impedance is proportional to 1/√εᵣ and v = 0.30/√εᵣ m/ns. For seismic pressure, Z = ρv. The base reflection is multiplied by 1 − R₁₂² for transmission through the upper boundary twice. Both plots use the same amplitude scale. The model includes primary reflections only and omits absorption, spreading and noise.</p>
+</details>
+</main>
+<script>
+'use strict';
+function initial(gpr){
+ return gpr?{gpr,d:.5625,h:.2,fa:100,fb:500,k:[16,9,16]}:
+ {gpr,d:150,h:10,fa:25,fb:100,v:[2000,2400,2000],rho:[2100,2300,2100]};
+}
+function forward(m,physical){
+ const v=m.gpr?m.k.map(k=>.30/Math.sqrt(k)):m.v.map(s=>s/1000);
+ const z=m.gpr?v:m.v.map((s,i)=>s*m.rho[i]);
+ const rc=(i,j)=>(z[j]-z[i])/(z[j]+z[i]);
+ const r=rc(0,1),q=rc(1,2),a=physical?r:1,b=physical?(1-r*r)*q:-1;
+ const t=2*m.d/v[0],delay=2*m.h/v[1],base=t+delay;
+ const waves=[m.fa,m.fb].map(f=>{
+  const period=1000/f,lambda=v[1]*period;
+  function pulse(time){
+   const u=(Math.PI*time/period)**2;
+   return (1-2*u)*Math.exp(-u);
+  }
+  function trace(time){
+   const top=a*pulse(time-t),bottom=b*pulse(time-base);
+   return [top,bottom,top+bottom];
+  }
+  return {f,period,lambda,quarter:lambda/4,trace};
+ });
+ return {v,t,delay,base,a,b,waves};
+}
+// End model
+const $=id=>document.getElementById(id);
+let m,unit,time;
+const fmt=x=>Number(x.toPrecision(4)).toString();
+function slider(id,title,min,max,step,suffix,parent){
+ const div=document.createElement('div');div.className='control';
+ div.innerHTML='<label class="row" for="'+id+'">'+title+'<output id="'+id+'Value"></output></label><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+m[id]+'">';
+ $(parent).append(div);
+ function change(){m[id]=+$(id).value;$(id+'Value').textContent=fmt(m[id])+' '+suffix}
+ change();$(id).oninput=()=>{change();draw()};
+}
+function setup(gpr){
+ m=initial(gpr);unit=gpr?'MHz':'Hz';time=gpr?'ns':'ms';
+ $('gpr').setAttribute('aria-pressed',gpr);$('seis').setAttribute('aria-pressed',!gpr);
+ $('physical').checked=false;
+ $('freqs').replaceChildren();$('geometry').replaceChildren();
+ for(const [k,l] of [['fa','Frequency A'],['fb','Frequency B']])slider(k,l,gpr?50:5,gpr?1000:150,gpr?10:1,unit,'freqs');
+ slider('d','Depth to top',gpr ? .1:50,gpr?3:500,gpr ? .0125:5,'m','geometry');
+ slider('h','Bed thickness',gpr ? .01:1,gpr?1:60,gpr ? .01:1,'m','geometry');
+ $('columns').innerHTML='<tr><th>Unit</th>'+(gpr?'<th>εᵣ</th><th>v (m/ns)</th>':'<th>v (m/s)</th><th>ρ (kg/m³)</th>')+'</tr>';
+ $('media').replaceChildren();
+ ['Above','Bed','Below'].forEach((title,i)=>{
+  const tr=document.createElement('tr');tr.innerHTML='<td>'+title+'</td>';
+  for(const key of (gpr?['k']:['v','rho'])){
+   const td=document.createElement('td'),field=document.createElement('input');
+   field.type='number';field.min=gpr?1:key==='v'?500:900;field.max=gpr?81:key==='v'?7000:4000;
+   field.step=gpr ? .1:1;field.value=m[key][i];
+   field.setAttribute('aria-label',title+' '+({v:'velocity in m/s',k:'relative permittivity',rho:'density in kg/m³'})[key]);
+   field.oninput=()=>{if(field.value&&field.validity.valid){m[key][i]=+field.value;draw()}};
+   field.onchange=()=>field.value=m[key][i];
+   td.append(field);tr.append(td);
+  }
+  if(gpr)tr.insertCell().id='vel'+i;
+  $('media').append(tr);
+ });
+ draw();
+}
+function canvas(id){
+ const el=$(id),w=el.clientWidth,h=el.clientHeight,dpr=window.devicePixelRatio||1;
+ el.width=Math.round(w*dpr);el.height=Math.round(h*dpr);
+ const c=el.getContext('2d');c.scale(dpr,dpr);
+ function label(s,x,y,color='#475f71',align='center'){
+  c.fillStyle=color;c.font='12px system-ui';c.textAlign=align;c.textBaseline='middle';c.fillText(s,x,y);
+ }
+ function line(x,y,x2,y2,color,dash=[]){
+  c.beginPath();c.strokeStyle=color;c.lineWidth=1;c.setLineDash(dash);c.moveTo(x,y);c.lineTo(x2,y2);c.stroke();
+ }
+ return {w,h,c,label,line};
+}
+function plot(i,r,start,end){
+ const wave=r.waves[i],{w,h,c,label,line}=canvas('trace'+i);
+ const left=42,right=w-11,top=13,bottom=h-39,mid=(bottom+top)/2;
+ const X=t=>left+(right-left)*(t-start)/(end-start);
+ const scale=Math.max(.01,Math.abs(r.a),Math.abs(r.b))*(r.a*r.b>0?2.1:1.6);
+ const Y=a=>mid-(mid-top)*a/scale;
+ const color=['#007c74','#ba4d1c','#132f44'];
+ c.fillStyle='#fafcfd';c.fillRect(left,top,right-left,bottom-top);
+ c.fillStyle='#f9eddb';c.fillRect(X(r.t),top,X(r.base)-X(r.t),bottom-top);
+ const rough=(end-start)/Math.max(3,Math.floor((right-left)/71)),mag=10**Math.floor(Math.log10(rough));
+ const tick=[1,2,2.5,5,10].find(x=>x*mag>=rough)*mag;
+ for(let j=Math.ceil(start/tick);j*tick<=end;j++){
+  const x=X(j*tick);line(x,top,x,bottom,'#e2eaed');label(fmt(j*tick),x,bottom+12);
+ }
+ for(const y of [-1,0,1]){
+  const val=y*scale/(r.a*r.b>0?2.1:1.6);line(left,Y(val),right,Y(val),y?'#e3eaee':'#a4b5bf');
+  label(Number(val.toPrecision(2)).toString(),left-4,Y(val),'#4c6574','right');
+ }
+ label('Two-way time ('+time+')',(left+right)/2,h-9);
+ for(const [j,t] of [r.t,r.base].entries())line(X(t),top,X(t),bottom,color[j],[3,4]);
+ const count=Math.max(Math.ceil(2*w),Math.ceil(30*(end-start)/wave.period));
+ c.save();c.beginPath();c.rect(left,top,right-left,bottom-top);c.clip();
+ for(const k of [2,0,1]){
+  c.beginPath();c.strokeStyle=color[k];c.lineWidth=k===2?3.4:1.8;
+  c.setLineDash(k===2?[]:k===0?[7,4]:[2,3]);
+  for(let j=0;j<=count;j++){
+   const t=start+(end-start)*j/count;
+   const y=Y(wave.trace(t)[k]);if(!j)c.moveTo(X(t),y);else c.lineTo(X(t),y);
+  }
+  c.stroke();
+ }
+ c.restore();
+}
+function draw(){
+ const r=forward(m,$('physical').checked);
+ if(m.gpr)r.v.forEach((v,i)=>$('vel'+i).textContent=v.toFixed(3));
+ $('coef').textContent='Top amplitude '+fmt(r.a)+'  ·  Base '+fmt(r.b);
+ $('timing').textContent='Top '+fmt(r.t)+' '+time+'    ·    Base '+fmt(r.base)+' '+time+'    ·    Separation '+fmt(r.delay)+' '+time;
+ const {w,h,c,label,line}=canvas('layers'),y1=(h-12)*m.d/(m.d+m.h),y2=h-12;
+ c.fillStyle='#e0edf2';c.fillRect(0,0,w,y1);c.fillStyle='#f4d8aa';c.fillRect(0,y1,w,y2-y1);
+ c.fillStyle='#c4d8e3';c.fillRect(0,y2,w,h-y2);
+ line(0,y1,w,y1,'#00756f');line(0,y2,w,y2,'#b34b1c');
+ label('Top '+fmt(m.d)+' m',8,Math.max(8,y1-9),'#005f58','left');
+ label('Base '+fmt(m.d+m.h)+' m',w-7,y2-9,'#843913','right');
+ const pad=1.55*Math.max(...r.waves.map(w=>w.period));
+ const start=Math.max(0,r.t-pad),end=r.base+pad;
+ r.waves.forEach((wave,i)=>{
+  $('head'+i).textContent=(i?'B':'A')+'   ·   '+wave.f+' '+unit;
+  $('metric'+i).innerHTML='<span>λ = '+fmt(wave.lambda)+' m</span><strong>λ/4 = '+fmt(wave.quarter)+' m</strong><span>h/λ = '+fmt(m.h/wave.lambda)+'</span>';
+  plot(i,r,start,end);
+ });
+ const guide=r.waves.map((wave,i)=>(i?'B':'A')+' spans '+fmt(r.delay/wave.period)+' cycles').join(' and ');
+ $('explore').textContent=(!r.a||!r.b)?'A boundary with zero impedance contrast produces no reflection. Change the layer properties to restore the missing echo.':
+ 'Between the two arrivals, '+guide+'. Half a cycle corresponds to a quarter wavelength of bed thickness. Can you pick both boundaries from the sum alone?';
+}
+$('gpr').onclick=()=>setup(true);$('seis').onclick=()=>setup(false);$('reset').onclick=()=>setup(m.gpr);
+$('physical').onchange=draw;setup(true);new ResizeObserver(draw).observe($('trace0'));
+</script>
+</html>
