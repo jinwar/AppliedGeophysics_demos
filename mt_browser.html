@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MT sounding · Applied Geophysics II</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f7;color:#14334a;font:16px/1.45 system-ui,sans-serif;--ink:#12344a;--blue:#1260a2;--green:#00796e;--gold:#ac501c}
+header{background:var(--ink);color:white;padding:14px max(3vw,16px);display:flex;align-items:center;justify-content:space-between;gap:12px}header a{color:#e1f7f5;text-decoration:none;font-size:14px}
+main{max-width:1380px;padding:20px 3vw 32px;margin:auto}h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,32px);letter-spacing:-.8px}h2{font-size:17px}
+.row,.pair{display:flex;justify-content:space-between;align-items:center;gap:10px}.row{flex-wrap:wrap}.sub{color:#4b6476;font-size:14px}
+button,select{font:600 14px system-ui;color:var(--ink);background:white;border:1px solid #a8bdca;border-radius:7px;padding:9px 12px;cursor:pointer}
+button:hover,select:hover{background:#e4f2f3}button.primary{background:var(--green);color:white;border-color:var(--green)}button.primary:hover{background:#006057}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #d4931f;outline-offset:3px}
+.grid{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;margin:16px 0}
+.card,details{border-radius:13px;border:1px solid #d5e1e7;background:white;padding:17px;min-width:0}
+aside label,aside h2{font-size:14px;font-weight:600}aside h2{font-size:17px;margin-bottom:10px}
+select{width:100%;margin-bottom:13px}input[type=range]{width:100%;margin:8px 0 12px;accent-color:var(--green);cursor:pointer}input[type=checkbox]{accent-color:var(--green);height:16px;width:16px;vertical-align:middle}
+output{font-variant-numeric:tabular-nums;font-weight:650;color:var(--green)}
+#section{display:block;width:100%;max-width:285px;margin:auto}svg{font:14px system-ui;fill:#345469;display:block;width:100%}
+#graph{touch-action:pan-y;cursor:crosshair}#graph text{font-variant-numeric:tabular-nums}
+.actions{display:flex;gap:7px;flex-wrap:wrap}.actions button{flex:auto}.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 4px;background:#edf5f7;padding:10px 14px;border-radius:9px}
+.strip span{display:block;font-size:13px;color:#415d70}.strip strong{font-size:clamp(16px,2vw,23px);font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+#inspect{margin-top:3px}.line{display:inline-block;border-top:3px solid var(--green);width:24px;vertical-align:middle;margin-right:5px}
+.dash{border-top:3px dashed #ad5824}.hint{padding:10px 14px;border-left:4px solid var(--green);background:#e8f4f1;margin-top:12px;font-size:15px}
+#quiz button{width:100%;margin:6px 0}#feedback{margin:12px 0}summary{cursor:pointer;font-weight:650}details p{margin-top:12px}a{color:var(--blue)}[hidden]{display:none!important}
+@media(max-width:900px){.grid{grid-template-columns:225px minmax(0,1fr);gap:10px}.card{padding:12px}main{padding:12px}aside label{font-size:13px}}
+@media(max-width:740px){.grid{display:flex;flex-direction:column}#model{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,42%);align-items:center;gap:8px}header{font-size:13px}header a{font-size:12px}.strip{padding:8px;gap:4px}.strip span{font-size:11px}.strip strong{font-size:15px}.pair{gap:4px;flex-wrap:wrap}.actions button,button,select{padding:8px;font-size:13px}.hint{font-size:14px}}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(390px,100%),1fr));gap:22px;margin:16px 0}figure{margin:0}figure img{width:100%}figcaption{font-size:14px;color:#36566a}</style></head>
+<body><header><b>Applied Geophysics II &nbsp; / &nbsp; Week 5</b><a href="./index.html">All demonstrations ↗</a></header>
+<main><div class="row"><div><h1>Magnetotelluric sounding</h1><p class="sub">Can you tell what lies below the upper layer from two curves?</p></div>
+<div class="actions"><button id="reset">Reset</button><button id="challenge" class="primary">Mystery model</button></div></div>
+<div class="grid"><aside class="card">
+<div id="explore"><h2>Earth model</h2>
+<select id="preset" aria-label="Earth model preset"><option value="conductor">Conductive basement</option><option value="resistor">Resistive basement</option><option value="uniform">Uniform Earth</option><option value="custom" disabled>Custom model</option></select>
+<div id="model"><div>
+<label class="pair" for="top">Upper layer <output id="topVal"></output></label><input type="range" id="top" min="0" max="4" step=".05" value="2">
+<label class="pair" for="bottom">Basement <output id="bottomVal"></output></label><input type="range" id="bottom" min="0" max="4" step=".05" value="1">
+<label class="pair" for="depth">Interface depth <output id="depthVal"></output></label><input type="range" id="depth" min=".5" max="50" step=".5" value="10">
+</div><svg id="section" viewBox="0 0 220 225" role="img" aria-label="Resistivity model versus depth"></svg></div>
+<div class="actions"><button id="pin">Keep reference</button><button id="clear" hidden>Clear</button></div>
+<p class="sub" id="refNote" style="margin-top:10px">Keep one model on the plots while you change another.</p></div>
+<div id="quiz" hidden><h2>What lies below?</h2><p>Use the two curves to infer the basement resistivity relative to the upper layer.</p><p class="sub" style="margin:12px 0">Try short periods first. Uncheck the box above the curves to see the full sounding.</p>
+<button data-guess="-1">More conductive</button><button data-guess="0">Same resistivity</button><button data-guess="1">More resistive</button>
+<p id="feedback" role="status"></p><button id="reveal">Reveal model</button><button id="next">New mystery</button></div>
+</aside>
+<section class="card"><div class="row"><h2>Surface response</h2><label class="sub"><input type="checkbox" id="short"> Short periods only (≤ 0.1 s)</label></div>
+<div class="strip"><div><span>Period</span><strong id="T"></strong></div><div><span>Apparent ρ</span><strong id="R"></strong></div><div><span>Phase</span><strong id="P"></strong></div></div>
+<svg id="graph" role="img" aria-label="Log apparent resistivity and phase plotted against log period. Use the period slider for values."></svg>
+<div class="row sub"><div><span class="line"></span>Current <span id="legend" hidden>&nbsp; <span class="line dash"></span>Reference</span></div><label for="inspect">Inspect period · <span id="freq"></span></label></div>
+<input id="inspect" type="range" min="-3" max="4" step=".01" value="0" aria-label="Inspect period in seconds">
+<div class="row"><span id="other" class="sub">Select a point on either curve or move the slider.</span><button id="csv">Download CSV</button></div>
+</section></div>
+<details open><summary>Try a prediction</summary><p>Start with a conductive basement. Keep it as a reference, then double the interface depth from 10 to 20 km. Does the main phase peak move to twice the period or four times the period? Switch to a resistive basement. Which way does the phase move relative to 45°?</p>
+<p class="hint">The horizontal axis shows period, increasing to the right. Long periods generally sample deeper material. Each point combines contributions from a range of depths.</p></details>
+<details style="margin-top:10px"><summary>How the calculation works</summary>
+<p>These are noise-free 1D plane-wave responses for a horizontal layer over an infinite half-space, with magnetic permeability μ₀ and negligible displacement current. The time convention is exp(+iωt). At each period T, ω = 2π/T and the skin depth in the top layer is δ = √(2ρ₁/ωμ₀).</p>
+<p>For each material the uniform-Earth impedance is Zⱼ = (1+i)√(ωμ₀ρⱼ/2). With interface depth h, set q = [(Z₂−Z₁)/(Z₂+Z₁)] exp[−2(1+i)h/δ]. The surface impedance is Z = Z₁(1+q)/(1−q). The plots show |Z|²/(μ₀ω) and arg(Z). Equal resistivities give q = 0 and phase = 45° at every period.</p>
+<p><a href="https://www.digitalearthlab.com/tutorial/tutorial-1d-mt-forward/">Layered-Earth calculation</a> · <a href="./mt_sounding/figures/05.svg">Compare three example soundings</a></p></details>
+<details style="margin-top:10px"><summary>Field example and diagrams</summary>
+<p>Where is the conductor beneath Colorado? Locate the two highlighted stations, then compare the shallow sediments in the east with the deeper conductor in the west.</p>
+<div class="gallery">
+<figure><a href="./mt_sounding/figures/01.svg"><img loading="lazy" src="./mt_sounding/figures/01.svg" alt="Colorado MT profile · approximate station positions"></a><figcaption>1. Colorado MT profile · approximate station positions</figcaption></figure>
+<figure><a href="./mt_sounding/figures/02.svg"><img loading="lazy" src="./mt_sounding/figures/02.svg" alt="Site layout and synthetic time series"></a><figcaption>2. Site layout and synthetic time series</figcaption></figure>
+<figure><a href="./mt_sounding/figures/03.svg"><img loading="lazy" src="./mt_sounding/figures/03.svg" alt="Doubling both fields leaves their ratio unchanged"></a><figcaption>3. Doubling both fields leaves their ratio unchanged</figcaption></figure>
+<figure><a href="./mt_sounding/figures/04.svg"><img loading="lazy" src="./mt_sounding/figures/04.svg" alt="Field decay and the response of a uniform Earth"></a><figcaption>4. Field decay and the response of a uniform Earth</figcaption></figure>
+<figure><a href="./mt_sounding/figures/05.svg"><img loading="lazy" src="./mt_sounding/figures/05.svg" alt="Three models with the same upper layer"></a><figcaption>5. Three models with the same upper layer</figcaption></figure>
+<figure><a href="./mt_sounding/figures/06.svg"><img loading="lazy" src="./mt_sounding/figures/06.svg" alt="Simplified crustal section · vertical scale exaggerated"></a><figcaption>6. Simplified crustal section · vertical scale exaggerated</figcaption></figure>
+</div><p class="sub">Diagrams 1 and 6 are schematic adaptations of <a href="https://doi.org/10.1002/2017JB014474">Feucht, Sheehan and Bedrosian (2017)</a>, figures 1 and 4. Diagrams 2–5 use synthetic examples.</p></details>
+</main><script>
+'use strict';
+const el=id=>document.getElementById(id);
+const presets={conductor:[2,1,10],resistor:[2,3,10],uniform:[2,2,10]};
+let model,ref=null,mystery=false,layout;
+const fmt=x=>Number(x.toPrecision(3)).toString();
+function response(T,[a,b,h]){
+  const w=2*Math.PI/T,mu=4e-7*Math.PI,top=10**a,ratio=10**((b-a)/2);
+  const u=2*h*1000/Math.sqrt(2*top/(w*mu));
+  const amp=(ratio-1)/(ratio+1)*Math.exp(-u);
+  const x=amp*Math.cos(u),y=-amp*Math.sin(u);
+  const scale=Math.sqrt(w*mu*top/2)/((1-x)**2+y*y);
+  const real=scale*(1-amp*amp-2*y),imag=scale*(1-amp*amp+2*y);
+  return [(real*real+imag*imag)/(mu*w),Math.atan2(imag,real)*180/Math.PI,real,imag];
+}
+const line=(x,y,X,Y,c='#dae4e8',extra='')=>`<line x1="${x}" y1="${y}" x2="${X}" y2="${Y}" stroke="${c}" ${extra}/>`;
+const label=(x,y,t,anchor='middle',extra='')=>`<text x="${x}" y="${y}" text-anchor="${anchor}" ${extra}>${t}</text>`;
+function section(){
+ const [a,b,h]=model, y=25+3*h;
+ const color=k=>`hsl(${195+10*k},42%,${89-10*k}%)`;
+ const rect=(p,q,k)=>`<rect x="45" y="${p}" width="172" height="${q-p}" fill="${color(k)}"/>`;
+ const name=(p,k)=>label(131,p,fmt(10**k)+' Ω·m','middle',`fill="${k>=2.8?'white':'#112d40'}" font-weight="700"`);
+ let s=label(0,14,'Depth (km)','start')+rect(25,y,a)+rect(y,205,b);
+ for(let k=0;k<=60;k+=10)s+=label(31,30+k*3,k,'end')+line(35,25+k*3,44,25+k*3,'#527083');
+ if(a===b)s+=name(117,a)+label(131,140,'Uniform','middle',a>=2.8?'fill="white"':'');
+ else s+=line(45,y,217,y,'#172e46')+(h>=7?name((25+y)/2+5,a):'')+name((205+y)/2+5,b);
+ el('section').innerHTML=s+label(131,221,'Continues below ↓');
+ el('section').setAttribute('aria-label',describe(model));
+}
+function describe([a,b,h]){return a===b?'Uniform '+fmt(10**a)+' Ω·m':fmt(10**a)+' Ω·m over '+fmt(10**b)+' Ω·m at '+h+' km'}
+function plot(){
+ const g=el('graph'),W=Math.max(340,Math.round(g.getBoundingClientRect().width)),H=W<520?411:460,L=51,U=W-29;
+ const end=el('short').checked?-1:4;
+ const X=t=>L+(U-L)*(t+3)/(end+3),Y=(r,i)=>i?H-44-(H/2-76)*r/90:H/2-25-(H/2-63)*(Math.log10(r)+.1)/4.2;
+ layout={W,L,U,end,X,Y};g.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ let s='';
+ for(let i=0;i<2;i++){
+  const y0=Y(i?90:10**4.1,i),y1=Y(i?0:10**-.1,i);
+  s+=label(L,i?H/2+19:24,i?'Phase (°)':'Apparent resistivity (Ω·m)','start','font-weight="650" fill="#14334a"');
+  for(let t=-3;t<=end;t++){
+   s+=line(X(t),y0,X(t),y1);
+   if(i && (W>=500||end<4||t===-3||t%2===0))s+=label(X(t),H-24,fmt(10**t),'middle','font-size="12"');
+  }
+  for(const r of (i?[0,22.5,45,67.5,90]:[1,10,100,1000,10000])){
+   const y=Y(r,i);s+=line(L,y,U,y,i&&r===45?'#6a8190':'#dbe5ea',i&&r===45?'stroke-dasharray="4 3"':'')+label(L-6,y+4,r,'end','font-size="13"');
+  }
+  for(const m of [model,ref].filter(Boolean)){
+   let d='';for(let j=0;j<=400;j++){let t=-3+j*(end+3)/400;d+=(j?'L':'M')+X(t).toFixed(2)+' '+Y(response(10**t,m)[i],i).toFixed(2)}
+   s+=`<path d="${d}" fill="none" stroke="${m===ref?'#ad5824':'#00796e'}" stroke-width="${m===ref?2.4:3}" ${m===ref?'stroke-dasharray="7 5"':''}/>`;
+  }
+ }
+ g.innerHTML=s+label((L+U)/2,H-3,'Period (s)')+'<g id="marker"></g>';inspect();
+}
+function inspect(){
+ const t=+el('inspect').value,T=10**t,[r,p]=response(T,model),{X,Y}=layout,x=X(t);
+ el('T').textContent=fmt(T)+' s';el('R').textContent=fmt(r)+' Ω·m';el('P').textContent=p.toFixed(1)+'°';
+ el('freq').textContent=fmt(1/T)+' Hz';el('inspect').setAttribute('aria-valuetext',fmt(T)+' seconds');
+ el('marker').innerHTML=[r,p].map((v,i)=>line(x,Y(i?90:10**4.1,i),x,Y(i?0:10**-.1,i),'#29465b','stroke-dasharray="3 3"')+`<circle cx="${x}" cy="${Y(v,i)}" r="5" stroke="white" stroke-width="2" fill="#113750"/>`).join('');
+ el('other').textContent=ref?'Reference at this period · '+fmt(response(T,ref)[0])+' Ω·m, '+response(T,ref)[1].toFixed(1)+'°':'Select a point on either curve or move the slider.';
+}
+function render(){
+ el('explore').hidden=mystery;el('quiz').hidden=!mystery;
+ el('challenge').textContent=mystery?'Exit mystery':'Mystery model';
+ if(!mystery){
+  ['top','bottom','depth'].forEach((id,i)=>{el(id).value=model[i];let v=i===2?model[i]+' km':fmt(10**model[i])+' Ω·m';el(id+'Val').textContent=v;el(id).setAttribute('aria-valuetext',v)});
+  el('preset').value=Object.keys(presets).find(k=>presets[k].every((v,i)=>v===model[i]))||'custom';section();
+ }
+ el('clear').hidden=el('legend').hidden=!ref;
+ el('refNote').textContent=ref?'Reference · '+describe(ref):'Keep one model on the plots while you change another.';
+ el('inspect').max=el('short').checked?-1:4;
+ if(el('short').checked&&+el('inspect').value>-1)el('inspect').value=-1;
+ plot();
+}
+function reset(){model=[...presets.conductor];mystery=false;ref=null;el('short').checked=false;el('inspect').max=4;el('inspect').value=0;render()}
+el('preset').onchange=e=>{model=[...presets[e.target.value]];render()};
+['top','bottom','depth'].forEach((k,i)=>el(k).oninput=e=>{model[i]=+e.target.value;render()});
+el('inspect').oninput=inspect;el('short').onchange=render;el('reset').onclick=reset;
+el('pin').onclick=()=>{ref=[...model];render()};el('clear').onclick=()=>{ref=null;render()};
+el('graph').onpointerdown=e=>{
+ const {W,L,U,end}=layout,b=e.currentTarget.getBoundingClientRect();
+ el('inspect').value=-3+((e.clientX-b.left)*W/b.width-L)*(end+3)/(U-L);inspect();
+};
+function begin(){
+ const pick=a=>a[Math.floor(Math.random()*a.length)];
+ const a=pick([1.5,2,2.5]);model=[a,a+pick([-1,0,1]),pick([8,10,15,20])];
+ ref=null;mystery=true;el('short').checked=true;el('feedback').textContent='';render();
+}
+el('challenge').onclick=()=>mystery?reset():begin();el('next').onclick=begin;
+el('reveal').onclick=()=>{mystery=false;el('short').checked=false;render()};
+document.querySelectorAll('[data-guess]').forEach(b=>b.onclick=()=>{
+ if(el('short').checked){el('feedback').textContent='Check the full period range before deciding. Short periods may miss a deep contrast.';return}
+ const right=+b.dataset.guess===Math.sign(model[1]-model[0]);
+ el('feedback').textContent=right?'Correct. Reveal the model to check its depth and resistivities.':'Try again. Compare the long-period trend with the short-period level and check which way the phase moves.';
+});
+el('csv').onclick=()=>{
+ const rows=['period_s,frequency_Hz,rho_a_ohm_m,phase_deg,Z_real_ohm,Z_imag_ohm'];
+ for(let j=-120;j<=40*layout.end;j++){let T=10**(j/40);rows.push([T,1/T,...response(T,model)].join(','))}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='mt_sounding.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+};
+reset();window.addEventListener('resize',plot);
+</script></body></html>

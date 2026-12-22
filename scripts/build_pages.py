@@ -76,6 +76,12 @@ for stem, folder in [('sampling_browser', 'sampling_aliasing'), ('fourier_browse
 (OUT / 'eddy_currents.html').write_bytes((ROOT / 'eddy_currents.html').read_bytes())
 (OUT / 'resolution.html').write_bytes((ROOT / 'resolution.html').read_bytes())
 (OUT / 'gpr.html').write_bytes((ROOT / 'gpr.html').read_bytes())
+(OUT / 'mt_browser.html').write_bytes((ROOT / 'mt_browser.html').read_bytes())
+mt_figures = OUT / 'mt_sounding' / 'figures'
+mt_figures.mkdir(parents=True, exist_ok=True)
+for index in range(1, 7):
+    name = f'{index:02d}.svg'
+    (mt_figures / name).write_bytes((ROOT / 'mt_sounding' / 'figures' / name).read_bytes())
 (OUT / 'index.html').write_text('''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Applied Geophysics II · Interactive laboratories</title>
@@ -91,6 +97,7 @@ for stem, folder in [('sampling_browser', 'sampling_aliasing'), ('fourier_browse
 <article><small>LABORATORY 03</small><h2>Filtering &amp; signal recovery</h2><p>Build a noisy measurement, design a filter, and discover what recovery preserves and what it damages.</p><a href="filtering_browser.html">Open the filtering laboratory →</a></article>
 <article><small>TIME-DOMAIN ELECTROMAGNETICS</small><h2>Eddy currents after shutoff</h2><p>Follow current in map and section views as you vary conductivity and layer depth.</p><a href="eddy_currents.html">Open the diffusion lab →</a></article>\n<article><small>LABORATORY 04 · WEEKS 3–4</small><h2>TDEM sounding</h2><p>Explore EM diffusion, loop size, time gates, and non-unique layered-earth fits.</p><a href="tdem_browser.html">Open the TDEM laboratory →</a></article>
 <article><small>LABORATORY 05 · WEEK 5</small><h2>FDEM depth sensitivity</h2><p>Compare six EM34-3 readings, explore layer weights and fit a two-layer model.</p><a href="fdem_browser.html">Open the FDEM laboratory →</a></article>
+<article><small>WEEK 5 · MAGNETOTELLURICS</small><h2>MT sounding</h2><p>Compare apparent resistivity and phase, move an interface and interpret a mystery model.</p><a href="mt_browser.html">Open the MT laboratory →</a></article>
 <article><small>LABORATORY 06 · WEEK 1</small><h2>Wavelength, attenuation &amp; resolution</h2><p>Animate 2-D acoustic waves and compare receiver arrays for a buried circular anomaly.</p><a href="acoustic_browser.html">Open the acoustic laboratory →</a></article>
 <article><small>LABORATORY 07 · WEEK 6</small><h2>Ground-penetrating radar</h2><p>Build a layered earth, move buried pipes, and compare a single trace with the synthetic radargram.</p><a href="gpr.html">Open the radar laboratory →</a></article>
 <article><small>LABORATORY 08 · WEEK 6</small><h2>Wavelength and vertical resolution</h2><p>Compare GPR and seismic reflections from the top and base of a thin bed at two frequencies.</p><a href="resolution.html">Open the resolution lab →</a></article>
