@@ -11,6 +11,49 @@ Thread(target=server.serve_forever,daemon=True).start()
 try:
     with sync_playwright() as p:
         browser=p.chromium.launch(args=['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream'])
+        # The MT laboratory runs entirely in the browser, without a Python worker.
+        mt = browser.new_page()
+        mt.goto('http://127.0.0.1:8012/mt_browser.html')
+        assert mt.locator('#graph path').count() == 2
+        mt.locator('#preset').select_option(label='Uniform Earth')
+        assert mt.locator('#R').inner_text() == '100 Ω·m'
+        assert mt.locator('#P').inner_text() == '45.0°'
+        mt.locator('#preset').select_option(label='Conductive basement')
+        mt.locator('#pin').click()
+        mt.locator('#preset').select_option(label='Resistive basement')
+        assert mt.locator('#graph path').count() == 4
+        mt.locator('#short').check()
+        mt.locator('#inspect').press('End')
+        assert mt.locator('#T').inner_text() == '0.1 s'
+        mt.locator('#short').uncheck()
+        mt.locator('#inspect').press('End')
+        assert mt.locator('#R').inner_text() == '893 Ω·m'
+        mt.locator('#reset').click()
+        mt.locator('#depth').press('ArrowRight')
+        assert mt.locator('#depthVal').inner_text() == '10.5 km'
+        mt.locator('#reset').click()
+        with mt.expect_download() as export:
+            mt.locator('#csv').click()
+        rows = Path(export.value.path()).read_text().splitlines()
+        assert len(rows) == 282
+        # 100 s prediction for a 10 km, 100 ohm-m layer over 10 ohm-m.
+        T, _, rho, phase, _, _ = map(float, rows[201].split(','))
+        assert T == 100 and abs(rho-27.0722) < .001 and abs(phase-62.1059) < .001
+        mt.locator('#challenge').click()
+        assert mt.locator('#model').is_hidden() and mt.locator('#short').is_checked()
+        mt.get_by_role('button', name='More conductive').click()
+        assert 'full period range' in mt.locator('#feedback').inner_text()
+        mt.locator('#reveal').click()
+        assert mt.locator('#model').is_visible() and not mt.locator('#short').is_checked()
+        mt.set_viewport_size({'width':390,'height':844})
+        mt.get_by_text('Field example and diagrams', exact=True).click()
+        assert mt.locator('.gallery img').count() == 6
+        for diagram in mt.locator('.gallery img').all():
+            diagram.scroll_into_view_if_needed()
+            diagram.evaluate('img => img.decode()')
+        assert mt.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+        mt.close()
+        print('MT presets, reference, period range, depth, CSV, mystery and mobile figures passed', flush=True)
         page=browser.new_page()
         page.on('pageerror',lambda e:print('Browser error:',e,flush=True))
         page.goto('http://127.0.0.1:8012/fourier_browser.html',wait_until='domcontentloaded')
