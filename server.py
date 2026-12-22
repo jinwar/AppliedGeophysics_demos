@@ -40,7 +40,7 @@ Explore EM diffusion, time gates, and layered-earth inversion.
 [**Open the TDEM laboratory →**](./tdem-sounding)
 
 ## 05 · FDEM depth sensitivity
-Compare coil configurations, in-phase and quadrature, and depth weighting.
+Compare six EM34-3 readings, explore layer weights and fit a two-layer model.
 
 [**Open the FDEM laboratory →**](./fdem-sensitivity)
 
@@ -58,4 +58,3 @@ if __name__ == '__main__':
              address='0.0.0.0',port=int(os.environ.get('PORT','5006')),
              websocket_origin=[host] if host else ['localhost:5006','127.0.0.1:5006'],
              show=False)
-

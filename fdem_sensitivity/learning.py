@@ -1,47 +1,58 @@
-NOTES = r'''
-### Week 5 · FDEM: configuration, depth sensitivity, and interpretation
-1. **Predict:** keep the earth fixed and switch HCP ↔ VCP. Explain the change using the depth kernels.
-2. **Explore:** change spacing. Compare deeper weighting with the larger induction number.
-3. **Test the approximation:** increase frequency over a conductive earth. Does apparent
-   conductivity remain equal to the actual conductivity of a homogeneous earth?
-4. **Challenge:** hide the earth and interpret both in-phase and quadrature. Try several starting
-   models; similar fits can imply different earths. Reveal only after recording your prediction.
-5. **Design:** choose a second spacing or orientation that could distinguish competing models.
+NOTES = """
+### Which coil pair sees more of the basement?
 
-### Full forward response
-The empymod solver calculates the **secondary magnetic field** of infinitesimal magnetic dipoles
-above two horizontal isotropic layers. Both coils are 0.1 m above ground, separated along x.
-**HCP** means horizontal coil planes (vertical z magnetic moments). **VCP** means vertical coil
-planes (horizontal y moments, perpendicular to the line joining coils). The primary component
-for both configurations is Hₚ = −m/(4πs³). Responses are Hₛ/Hₚ × 10⁶ ppm, using exp(+iωt):
-real = in-phase, imaginary = quadrature. Both components are fitted together.
+1. **Start with a homogeneous Earth.** Choose an experiment and press Load experiment.
+   With noise off, move the boundary. Why do all six readings stay the same?
+2. **Load the conductive basement.** Compare HCP (horizontal coils, vertical dipoles)
+   with VCP (vertical coils, horizontal dipoles). At the same spacing, which gives
+   the larger reading? Predict what will happen with a thin conductive cover.
+3. **Change spacing.** The highlighted bar identifies the selected reading.
+   The two curves below the bars use that spacing. Their thick line shows the selected
+   orientation. Read the basement weight where the dashed interface meets the
+   cumulative curve. The weight includes all depths below that interface.
+4. **Recover two conductivities.** Load the conductive basement, turn on Compare a
+   trial model and set its thickness to 12 m. Leave Keep trial thickness fixed checked.
+   Fit all six readings. Repeat with a thickness of 20 m. Which fits better?
+5. **Challenge.** Hide the Earth and match the readings. Uncheck the fixed-thickness
+   option to search depths from 1 to 60 m in 0.1 m steps. Reveal the Earth to check
+   your estimate. If both layers have the same conductivity, can you determine the depth?
 
-### Low-induction-number (LIN) teaching overlay
-The apparent conductivity conversion is σₐ = 4 Im(Hₛ/Hₚ)/(ω μ₀ s²).
-It is **not a full nonlinear inversion**; it can be biased at higher induction number,
-for height above ground, and over layered earth. β = s √(ω μ₀ σ/2) should be much smaller
-than one for LIN assumptions. The displayed β uses the trial model and highest frequency.
+### From layer weights to a reading
 
-The separate depth kernels assume zero coil height and LIN. With u = z/s, cumulative
-sensitivity below z is R_HCP = 1/√(1+4u²), R_VCP = √(1+4u²)−2u.
-Depth weighting is −dR/dz, integrating to one over the half-space. For a two-layer earth,
-σₐ ≈ σ₁[1−R(h)] + σ₂R(h). These kernels show why geometry matters; they do not become
-frequency-dependent merely because the full response does. They are not used as the forward solver.
+Let s be coil spacing, z depth and u = z/s. R is the fraction of weight below z.
+The sensitivity per meter is −dR/dz. Its area over a layer gives that layer’s weight.
 
-### Limits and uncertainty
-Point dipoles, flat isotropic nonmagnetic layers; no finite-coil integration, topography,
-induced polarization, or instrument drift. Displacement currents are neglected (quasistatic EM). Air resistivity is 2 × 10¹⁴ Ω m.
-Independent Gaussian noise is added to both components, with standard deviation equal to the
-larger of the selected relative level and 0.1% of the global peak response. At 0% random noise
-is off, but the floor is retained for fitting weights. Challenge exports omit the true earth
-and clean responses. Browser challenge mode is a teaching aid, not secure exam concealment.
+- HCP · R = 1 / √(1 + 4u²)
+- VCP · R = √(1 + 4u²) − 2u
 
-### Essential Python
+For top thickness h, each reading is **σₐ = [1 − R(h)] σ₁ + R(h) σ₂**.
+The six pairs of weights form a matrix with six rows and two columns. At a fixed h,
+least squares finds the two conductivities that best reproduce the readings,
+within 1–10 mS/m. Without added noise all six readings have equal weight. With noise,
+the fit weights each residual by its inverse uncertainty. The displayed RMS difference
+is always in mS/m.
+
+### Why is frequency paired with spacing?
+
+The [EM34-3](https://geonics.com/html/em34-3.html) uses 6,400 Hz at 10 m,
+1,600 Hz at 20 m and 400 Hz at 40 m. Doubling spacing and dividing frequency
+by four keeps s√f constant, so the induction number stays the same in uniform ground.
+The ideal LIN weights depend on z/s and coil orientation. The model assumes coils
+at ground level and two flat, nonmagnetic layers. More conductive ground can make
+the LIN approximation less accurate in the field.
+
+### Reproduce one reading in Python
+
 ```python
-from shared.em_model import Earth
-from fdem_sensitivity.model import Acquisition, forward
-inphase_and_quadrature_ppm = forward(Earth(.01, .1, 20), Acquisition(spacing=10))
+from math import sqrt
+
+s, h = 20, 12  # meters
+top, basement = 2, 9  # mS/m
+R = 1 / sqrt(1 + 4 * (h / s)**2)  # HCP
+print((1 - R) * top + R * basement)  # 6.48 mS/m
 ```
-Solver: [empymod](https://empymod.emsig.xyz/), pinned NumPy-only 1.10.6 core with documented
-compatibility edits. Sensitivity plots use central finite differences of the full response.
-'''
+
+Noise is independent and Gaussian with a minimum uncertainty of 0.1% of the
+largest clean reading. At zero noise this floor applies only to the fit.
+Challenge exports omit the hidden model and its clean readings until you reveal it.
+"""

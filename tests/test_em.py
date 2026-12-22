@@ -58,16 +58,15 @@ def widgets(app):
     found = {}
     def walk(item):
         if isinstance(item, pn.widgets.Widget):
-            found[item.name] = item
+            found[item.filename if isinstance(item, pn.widgets.FileDownload) else item.name] = item
         for child in getattr(item, 'objects', []):
             walk(child)
     for item in list(app.sidebar)+list(app.main):
         walk(item)
     return found
 
-@pytest.mark.parametrize('factory,kind',[(tdem_app,'tdem'),(fdem_app,'fdem')])
-def test_challenge_exports_fit_reset_and_invalid_acquisition(factory,kind):
-    app=factory(); w=widgets(app)
+def test_tdem_challenge_exports_fit_reset_and_invalid_acquisition():
+    app=tdem_app(); w=widgets(app)
     downloads=[x for x in w.values() if isinstance(x,pn.widgets.FileDownload)]
     csv=next(x for x in downloads if x.filename.endswith('.csv'))
     params=next(x for x in downloads if x.filename.endswith('.json'))
@@ -84,10 +83,7 @@ def test_challenge_exports_fit_reset_and_invalid_acquisition(factory,kind):
     w['Fit trial model to measurements'].clicks+=1
     assert w['Trial: top conductivity (mS/m)'].value!=50
     w['Calculate sensitivity'].value=True
-    if kind=='tdem':
-        w['First gate (ms)'].value=.3; w['Last gate (ms)'].value=.3
-    else:
-        w['Minimum frequency (Hz)'].value=1000.; w['Maximum frequency (Hz)'].value=1000.
+    w['First gate (ms)'].value=.3; w['Last gate (ms)'].value=.3
     assert csv.disabled and params.disabled
     w['Reset laboratory'].clicks+=1
     assert not csv.disabled
@@ -139,8 +135,62 @@ def test_tdem_challenge_locks_target_and_keeps_trial_independent():
 
 def test_sessions_have_independent_widgets_and_noise():
     a=widgets(fdem_app()); b=widgets(fdem_app())
-    a['Earth: top conductivity (mS/m)'].value=99
-    assert b['Earth: top conductivity (mS/m)'].value==10
+    a['Earth: top conductivity (mS/m)'].value=8
+    assert b['Earth: top conductivity (mS/m)'].value==2
     clean=fd.forward(Earth(),fd.Acquisition())
     assert np.array_equal(observe(clean,3,12)[0],observe(clean,3,12)[0])
     assert not np.array_equal(observe(clean,3,12)[0],observe(clean,3,13)[0])
+
+
+def test_lin_earth_weights_and_inversion():
+    from fdem_sensitivity import lin
+    assert list(lin.PAIRS.items()) == [(10, 6400), (20, 1600), (40, 400)]
+    np.testing.assert_allclose(lin.weights(12).sum(axis=1), 1)
+    np.testing.assert_allclose(lin.weights(12)[:2, 1], [1/2.6, .2])
+    np.testing.assert_allclose(lin.readings(Earth(.005,.005,3)), 5)
+    data = lin.readings(lin.CASES['Conductive basement'])
+    np.testing.assert_allclose(data, [4.692308, 3.4, 6.481291, 4.534350, 8.002450, 5.963333], atol=1e-6)
+    for case in lin.CASES.values():
+        y = lin.readings(case)
+        for h in (case.thickness, None):
+            fit = lin.fit(y, np.ones(6), h)
+            np.testing.assert_allclose(lin.readings(fit), y)
+            if case.sigma1 != case.sigma2:
+                assert fit.thickness == pytest.approx(case.thickness)
+    fit = lin.fit(data, np.ones(6), 60)
+    assert fit.thickness == 60 and fit.sigma2 <= .01
+
+
+def test_fdem_lin_challenge_six_channels_and_reset():
+    import csv
+    w = widgets(fdem_app())
+    download = w['fdem_measurements.csv'].callback
+    params = w['fdem_parameters.json'].callback
+    original = download().getvalue()
+    assert 'Minimum frequency (Hz)' not in w and 'Maximum frequency (Hz)' not in w
+    w['Spacing and frequency'].value = 40
+    w['Coil orientation'].value = fd.ORIENTATIONS[1]
+    assert download().getvalue() == original
+    w['Mode'].value = 'Challenge'
+    assert w['Earth: top conductivity (mS/m)'].disabled and w['Experiment'].disabled
+    assert 'earth' not in json.load(params())
+    rows = list(csv.DictReader(download()))
+    assert len(rows) == 6 and 'clean_mS_per_m' not in rows[0]
+    assert [r['orientation'] for r in rows] == ['HCP','VCP']*3
+    assert [int(r['frequency_hz']) for r in rows] == [6400,6400,1600,1600,400,400]
+    w['Trial: top thickness (m)'].value = 12
+    w['Fit trial model to measurements'].clicks += 1
+    assert json.load(params())['trial']['sigma1'] == pytest.approx(.002)
+    w['Trial: top thickness (m)'].value = 25
+    w['Keep trial thickness fixed'].value = False
+    w['Fit trial model to measurements'].clicks += 1
+    assert json.load(params())['trial']['thickness'] == pytest.approx(12)
+    assert [r['observed_mS_per_m'] for r in csv.DictReader(download())] == [
+        r['observed_mS_per_m'] for r in rows]
+    w['Reveal earth model'].value = True
+    assert 'clean_mS_per_m' in download().getvalue() and 'earth' in json.load(params())
+    w['Mode'].value = 'Explore'
+    w['Mode'].value = 'Challenge'
+    assert 'earth' not in json.load(params())
+    w['Reset laboratory'].clicks += 1
+    assert download().getvalue() == original and w['Mode'].value == 'Explore'

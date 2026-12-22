@@ -1,9 +1,8 @@
-"""Full layered-earth magnetic dipole FDEM, plus a separate LIN teaching kernel."""
+"""Full FDEM reference solver and analytical LIN depth functions."""
 from dataclasses import dataclass
 from functools import lru_cache
 import numpy as np
 from shared.em_model import MU0
-from shared import empymod_numpy as em
 
 @dataclass(frozen=True)
 class Acquisition:
@@ -25,6 +24,7 @@ ORIENTATIONS = ['HCP · vertical magnetic dipoles', 'VCP · horizontal magnetic 
 
 @lru_cache(maxsize=128)
 def _response(earth, acquisition):
+    from shared import empymod_numpy as em
     earth.validate()
     f = acquisition.axis
     s = acquisition.spacing
