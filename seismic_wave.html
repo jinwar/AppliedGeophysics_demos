@@ -70,6 +70,7 @@ function loadModel(){
    if(typeof e.data==='number'){if((mode==='shot'||mode==='sensor')&&s.model===k)$('status').textContent='Computing elastic waves · '+Math.round(e.data*100)+'%';return}
    cache[k]=e.data;job.terminate();job=null;if(mode==='shot'||mode==='sensor')render()
  };
+ job.postMessage(models[k]);
  job.onerror=()=>{$('status').textContent='The elastic solver could not load. Reload this page from the course site.'};return false
 }
 function setup(){

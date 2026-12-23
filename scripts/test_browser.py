@@ -13,7 +13,7 @@ try:
         browser=p.chromium.launch(args=['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream'])
         seismic = browser.new_page()
         errors = []
-        seismic.on("pageerror", lambda error: errors.append(str(error)))
+        seismic.on("pageerror", lambda error: (errors.append(str(error)), print(error, flush=True)))
         seismic.goto('http://127.0.0.1:8012/seismic_wave.html')
         seismic.wait_for_function("document.querySelector('#stats').innerText.includes('0 picks')", timeout=90000)
         seismic.locator('#names').check()
