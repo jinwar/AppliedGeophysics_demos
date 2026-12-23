@@ -11,6 +11,39 @@ Thread(target=server.serve_forever,daemon=True).start()
 try:
     with sync_playwright() as p:
         browser=p.chromium.launch(args=['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream'])
+        seismic = browser.new_page()
+        errors = []
+        seismic.on("pageerror", lambda error: errors.append(str(error)))
+        seismic.goto('http://127.0.0.1:8012/seismic_wave.html')
+        seismic.wait_for_function("document.querySelector('#stats').innerText.includes('0 picks')", timeout=90000)
+        seismic.locator('#names').check()
+        assert '57.7 ms' in seismic.locator('#stats').inner_text()
+        seismic.locator('#pick').select_option('1')
+        seismic.locator('#plot').click(position={'x': 120, 'y': 315})
+        with seismic.expect_download() as shot_file:
+            seismic.get_by_text('Traces CSV', exact=True).click()
+        rows = Path(shot_file.value.path()).read_text().splitlines()
+        assert len(rows) == 502 and len(rows[0].split(',')) == 49
+        assert 145 <= max(range(501), key=lambda t: abs(float(rows[t+1].split(',')[18]))) <= 160
+        for name in ['Particle motion','Pulse & spectrum','Receiver','Sampling']:
+            seismic.get_by_role('button', name=name, exact=True).click()
+            seismic.wait_for_function("n => document.querySelector('h2').innerText === n", arg=name)
+        seismic.locator('#dense').check()
+        seismic.goto('http://127.0.0.1:8012/seismic_boundary.html')
+        seismic.locator('#best').check()
+        assert '66.97 ms' in seismic.locator('#stats').inner_text()
+        seismic.get_by_text('Snell’s law', exact=True).first.click()
+        seismic.get_by_text('At θc', exact=True).click()
+        assert '19.47°' in seismic.locator('#stats').inner_text()
+        seismic.get_by_role('button', name='Head wave', exact=True).click()
+        seismic.locator('#fan').uncheck()
+        assert '33.9 m' in seismic.locator('#stats').inner_text()
+        seismic.get_by_role('button', name='Polarity', exact=True).click()
+        seismic.get_by_text('Match impedances', exact=True).click()
+        assert 'No reflection' in seismic.locator('#stats').inner_text()
+        assert not errors, errors
+        seismic.close()
+        print('Seismic wavefield and interface tests passed', flush=True)
         # The MT laboratory runs entirely in the browser, without a Python worker.
         mt = browser.new_page()
         mt.goto('http://127.0.0.1:8012/mt_browser.html')

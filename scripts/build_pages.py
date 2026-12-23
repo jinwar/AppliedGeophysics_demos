@@ -82,6 +82,12 @@ mt_figures.mkdir(parents=True, exist_ok=True)
 for index in range(1, 7):
     name = f'{index:02d}.svg'
     (mt_figures / name).write_bytes((ROOT / 'mt_sounding' / 'figures' / name).read_bytes())
+for name in ('seismic_wave.html', 'seismic_boundary.html', 'elastic.js'):
+    (OUT / name).write_bytes((ROOT / name).read_bytes())
+seismic_figures = OUT / 'seismic' / 'figures'
+seismic_figures.mkdir(parents=True, exist_ok=True)
+for figure in (ROOT / 'seismic' / 'figures').glob('*.png'):
+    (seismic_figures / figure.name).write_bytes(figure.read_bytes())
 (OUT / 'index.html').write_text('''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Applied Geophysics II · Interactive laboratories</title>
@@ -101,5 +107,7 @@ for index in range(1, 7):
 <article><small>LABORATORY 06 · WEEK 1</small><h2>Wavelength, attenuation &amp; resolution</h2><p>Animate 2-D acoustic waves and compare receiver arrays for a buried circular anomaly.</p><a href="acoustic_browser.html">Open the acoustic laboratory →</a></article>
 <article><small>LABORATORY 07 · WEEK 6</small><h2>Ground-penetrating radar</h2><p>Build a layered earth, move buried pipes, and compare a single trace with the synthetic radargram.</p><a href="gpr.html">Open the radar laboratory →</a></article>
 <article><small>LABORATORY 08 · WEEK 6</small><h2>Wavelength and vertical resolution</h2><p>Compare GPR and seismic reflections from the top and base of a thin bed at two frequencies.</p><a href="resolution.html">Open the resolution lab →</a></article>
+<article><small>SEISMIC FUNDAMENTALS</small><h2>Seismic wavefield and shot gather</h2><p>Track particle motion, compare sensors, and pick arrivals on a synthetic hammer record.</p><a href="seismic_wave.html">Explore the shot gather →</a></article>
+<article><small>SEISMIC FUNDAMENTALS</small><h2>Waves at an interface</h2><p>Trace the fastest path, change incidence angle, and compare head waves and reflection polarity.</p><a href="seismic_boundary.html">Explore the interface →</a></article>
 <footer><small>Explore → Predict → Explain</small></footer></main></body></html>''')
 print(f'Static site built in {OUT}')
