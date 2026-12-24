@@ -9,11 +9,24 @@ section{display:grid;grid-template-columns:258px minmax(0,1fr);gap:16px;align-it
 aside,article,details{background:white;border:1px solid #d6e2e7;border-radius:12px;padding:16px}article{padding:12px;overflow:hidden}label{display:block;margin:0 0 12px;font-weight:530;font-size:14px}output{color:var(--sea);font-weight:700;font-variant-numeric:tabular-nums}
 h2{font-size:17px;margin:0 0 10px}p{margin:8px 0}#stats{font-size:14px;line-height:1.6;color:#3d596b}.hint{background:#e5f5f1;padding:10px 13px;border-radius:6px;border-left:4px solid var(--sea);margin:0 0 10px}canvas{display:block;width:100%;height:auto;touch-action:pan-y}.bar input{flex:1;min-width:100px}.bar output{min-width:68px}.bar{padding:4px 4px 10px}.bar[hidden]{display:none}.bar button{padding:5px 11px}details{margin:16px 0 36px;line-height:1.65}summary{cursor:pointer;font-weight:650}a{color:#086a8b}#extra{display:flex;flex-wrap:wrap;gap:5px;font-size:13px}#extra button{padding:6px 8px}#status{font-weight:600;color:#975100}
 @media(max-width:860px){section{grid-template-columns:1fr}aside{padding:12px}#controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:7px 14px}label{margin:0}#extra{margin-top:9px}nav button{font-size:14px;padding:6px 8px}.scroll{overflow:auto}canvas{min-width:675px}header a{font-size:14px}}
+#zoomBar{border-top:1px solid #dde7eb;padding-top:8px;font-size:14px}
+#zoomBar output{min-width:94px;text-align:right}
+#zoomBar input{min-width:80px;max-width:325px}
+#zoomBar button{font-size:14px}
+#controls label[hidden]{display:none}
 </style></head><body>
 <header><div><div><small>APPLIED GEOPHYSICS II &nbsp; / &nbsp; SEISMIC FUNDAMENTALS</small><h1>Seismic wavefield &amp; shot gather</h1></div><a href="seismic_boundary.html">Waves at an interface ↗</a></div></header>
 <main><nav id="tabs"></nav><section><aside><div class="line"><h2 id="name"></h2><button id="reset">Reset</button></div><div id="controls"></div><div id="extra"></div><p id="stats"></p></aside>
-<article><p id="hint" class="hint"></p><div class="bar" id="bar"><button id="play">Play</button><button id="back" aria-label="Previous step">−</button><button id="forward" aria-label="Next step">+</button><input id="time" aria-label="Time" type="range" min="0"><output id="clock"></output></div><div id="status" role="status"></div><div class="scroll"><canvas id="plot" width="1800" height="1200" aria-label="Seismic wavefield &amp; shot gather diagram"></canvas></div></article></section>
-<details><summary>How the model works</summary><p><b>Shot gather and receiver.</b> A vertical line force with a 30 Hz Ricker time history excites a 2D P–SV elastic model. The 0 ms reference is the force peak following a 50 ms pre-roll. The free surface is traction-free, with absorbing sponges at the sides and bottom. Staggered velocity and stress grids use 0.4 m spacing and a 0.1 ms internal step. Surface radial velocity is interpolated and vertical velocity is sampled 0.2 m below the surface. The display and CSV use 1 ms samples and arbitrary velocity units. The wavefield is downsampled to 0.8 m. The ideal ray curves ignore phase shifts, finite bandwidth and the small grid offsets.</p>
+<article><p id="hint" class="hint"></p><div class="bar" id="bar"><button id="play">Play</button><button id="back" aria-label="Previous step">−</button><button id="forward" aria-label="Next step">+</button><input id="time" aria-label="Time" type="range" min="0"><output id="clock"></output></div><div class="bar" id="zoomBar" hidden>
+<strong>Trace zoom</strong>
+<button id="zoomIn" aria-label="Zoom in time">+</button>
+<button id="zoomOut" aria-label="Zoom out in time">−</button>
+<button id="fitTime">Fit 500 ms</button>
+<input id="panTime" type="range" aria-label="Pan time window" min="0" max="0" step="1">
+<output id="spanLabel"></output></div>
+<div id="status" role="status"></div><div class="scroll"><canvas id="plot" width="1800" height="1200" aria-label="Seismic wavefield &amp; shot gather diagram"></canvas></div></article></section>
+<details><summary>How the model works</summary><p><b>Time and gain.</b> Drag vertically on the right-hand trace to zoom both plots to an interval. Use the scroll wheel over that trace to zoom around the pointer, or use the zoom buttons and pan slider. Fit 500 ms restores the whole time axis. Show full record reveals samples ahead of the animation. The animation, color gather, wiggle gather and selected trace have independent display gains. The color scale shows the saturation limits in relative velocity units. Picks and CSV amplitudes are unaffected.</p>
+<p><b>Shot gather and receiver.</b> A vertical line force with a 30 Hz Ricker time history excites a 2D P–SV elastic model. The 0 ms reference is the force peak following a 50 ms pre-roll. The free surface is traction-free, with absorbing sponges at the sides and bottom. Staggered velocity and stress grids use 0.4 m spacing and a 0.1 ms internal step. Surface radial velocity is interpolated and vertical velocity is sampled 0.2 m below the surface. The display and CSV use 1 ms samples and arbitrary velocity units. The wavefield is downsampled to 0.8 m. The ideal ray curves ignore phase shifts, finite bandwidth and the small grid offsets.</p>
 <p>The upper layer has P/S speeds of 600/250 m/s and density 1,800 kg/m³. Below the boundary the default is 1,800/900 m/s and 2,200 kg/m³. Each model is computed once per visit. Picks remain separate by model and component during this visit. The geophone approximates a second-order 14 Hz high-pass response to ground velocity with damping ratio 0.7. The acceleration estimate uses first differences. Startup transients are possible at the beginning of each trace.</p>
 <p><b>Other views.</b> Particle motion is schematic. SH and Love are separate examples outside the P–SV simulation. Pulse comparison uses a Ricker spectrum, optional 1/r spreading and exp(−πfr/Qv) absorption without dispersion. Sampling uses a single traveling sinusoid and displays the folded spectral component, with no anti-alias filter.</p></details></main>
 <script>
@@ -33,8 +46,8 @@ function controls(list){
  $('controls').innerHTML=list.map(([k,l,d,a,b,st=1,u=''])=>{
  if(s[k]===undefined)s[k]=d;
  let el=typeof d==='boolean'?'<input id="'+k+'" type="checkbox" '+(s[k]?'checked':'')+'>'+l:Array.isArray(a)?l+'<select id="'+k+'">'+a.map((v,i)=>'<option value="'+i+'" '+(s[k]===i?'selected':'')+'>'+v+'</option>').join('')+'</select>':'<span class="line">'+l+'<output id="v'+k+'">'+s[k]+u+'</output></span><input type="range" id="'+k+'" value="'+s[k]+'" min="'+a+'" max="'+b+'" step="'+st+'">';
- return '<label>'+el+'</label>'}).join('');
- for(let [k,l,d,a,b,st,u=''] of list)$(k).oninput=e=>{s[k]=typeof d==='boolean'?e.target.checked:+e.target.value;if($('v'+k))$('v'+k).value=s[k]+u;render()};
+ return '<label id="'+k+'Row">'+el+'</label>'}).join('');
+ for(let [k,l,d,a,b,st,u=''] of list)$(k).oninput=e=>{s[k]=typeof d==='boolean'?e.target.checked:+e.target.value;if($('v'+k))$('v'+k).value=s[k]+u;if(mode==='shot')showScale();render()};
 }
 function btn(name,f){let b=document.createElement('button');b.textContent=name;b.onclick=()=>{f();render()};$('extra').append(b)}
 function pause(){playing=false;$('play').textContent='Play'}
@@ -45,12 +58,12 @@ $('play').onclick=()=>{if(playing)return pause();playing=true;$('play').textCont
 $('time').oninput=e=>{pause();jump(+e.target.value)};
 $('back').onclick=()=>{pause();jump(s.t-1)};$('forward').onclick=()=>{pause();jump(s.t+1)};
 function start(){mode=Object.hasOwn(tabs,location.hash.slice(1))?location.hash.slice(1):Object.keys(tabs)[0];pause();s=settings[mode]??={};$('tabs').innerHTML='';for(let [k,[l]] of Object.entries(tabs)){let b=document.createElement('button');b.textContent=l;b.className=k===mode?'on':'';b.onclick=()=>location.hash=k;$('tabs').append(b)}
- $('name').textContent=tabs[mode][0];$('hint').textContent=tabs[mode][1];$('bar').hidden=true;$('extra').innerHTML='';$('status').textContent='';cv.style.touchAction='pan-y';cv.onlostpointercapture=cv.onpointerdown=cv.onpointermove=cv.onpointerup=null;setup();render()}
+ $('name').textContent=tabs[mode][0];$('hint').textContent=tabs[mode][1];$('bar').hidden=true;$('extra').innerHTML='';$('status').textContent='';cv.style.touchAction='pan-y';cv.style.cursor='default';cv.onwheel=null;drag=null;$('zoomBar').hidden=true;cv.onlostpointercapture=cv.onpointerdown=cv.onpointermove=cv.onpointerup=null;setup();render()}
 $('reset').onclick=()=>{delete settings[mode];start()};window.onhashchange=start;
 function xy(e){const b=cv.getBoundingClientRect();return [(e.clientX-b.left)*900/b.width,(e.clientY-b.top)*cv.height/2/b.height]}
 function set(k,n){s[k]=n;$(k).value=n;$(k).dispatchEvent(new Event('input'))}
 const tabs={
- shot:['Shot gather','Play the shot or scrub through time. Select a trace or pick ahead of the wave. Increase gain to see early arrivals.'],
+ shot:['Shot gather','Drag vertically on the right-hand trace or scroll over it to zoom. The gather follows the same time interval.'],
  motion:['Particle motion','Follow the orange particle as the wave moves right. Which receiver axis will record the largest signal?'],
  pulse:['Pulse & spectrum','Compare two receivers at fixed gain. Which process changes the relative strength of high frequencies?'],
  sensor:['Receiver','Use the same shot and offset. Which part of the waveform changes when the instrument changes?'],
@@ -76,7 +89,12 @@ function loadModel(){
 function setup(){
  const rec=[['model','Earth model',0,groups],['comp','Component',0,['Vertical ↓','Radial →']],['offset','Receiver',36,2,96,2,' m']];
  controls(({
- shot:[...rec,['gain','Display gain',15,1,100,1,'×'],['windowT','Record window',0,['0–500 ms','0–180 ms','0–100 ms']],['styleG','Display',0,['Color','Wiggle']],['show','Show Earth model',false],['full','Show full record',false],['guides','Predicted arrivals',0,['Off','Direct P','Reflected P','Head wave','All P paths']],['names','Event names',false],['pick','Click action',0,['Select trace','Pick first break','Pick reflection','Pick ground roll']],['err','Pick uncertainty',4,0,15,1,' ms']],
+ shot:[...rec,['waveGain','Animation gain',15,0,levels.length-1],
+ ['styleG','Display',0,['Color','Wiggle']],
+ ['gain','Gather color gain',15,0,levels.length-1],
+ ['wiggleGain','Wiggle gain',6,0,levels.length-1],
+ ['traceGain','Trace gain',3,0,levels.length-1],
+ ['windowT','Record window',0,['0–500 ms','0–180 ms','0–100 ms','Custom zoom']],['show','Show Earth model',false],['full','Show full record',false],['guides','Predicted arrivals',0,['Off','Direct P','Reflected P','Head wave','All P paths']],['names','Event names',false],['pick','Click action',0,['Select trace','Pick first break','Pick reflection','Pick ground roll']],['err','Pick uncertainty',4,0,15,1,' ms']],
  motion:[['wave','Wave type',0,['P','SV','SH','Rayleigh','Love']],['axisR','Receiver axis',0,['Vertical','Inline','Transverse','Tilted in vertical plane']],['tilt','Tilt from vertical',45,0,90,5,'°'],['reveal','Show recorded motion',true]],
  pulse:[['speed','Speed',600,300,2400,50,' m/s'],['freq','Dominant frequency',30,10,90,5,' Hz'],['dist','Far receiver',60,20,100,2,' m'],['spread','Spherical spreading',true],['loss','Intrinsic attenuation',true],['quality','Quality factor Q',30,10,150,5],['norm','Normalize each trace',false]],
  sensor:[...rec,['instrument','Sensor response',0,['Ideal velocity','Geophone · 14 Hz','Accelerometer','Low-pass · 20 Hz']],['noise','Added noise',0,0,20,1,'%'],['zoom','Early arrivals only',false]],
@@ -85,11 +103,8 @@ function setup(){
  if(mode==='motion')clock(120,18);
  if(mode==='shot'){
    clock(500,115);
-   cv.onpointerdown=e=>{
-     let [x,y]=xy(e),t=Math.round((y-308)/292*windowMs());if(x<55||x>728||y<25||y>600)return;
-     let a=2*clip(Math.round((x-60)/13.6),1,48);set('offset',a);
-     if(s.pick&&t>=0&&t<=windowMs()){picks().push([a,t,s.pick,s.err]);render()}
-   };
+   $('windowT').options[3].disabled=true;
+   installZoom();
    btn('Undo pick',()=>picks().pop());btn('Picks CSV',()=>csv('picks','offset_m,time_ms,event,uncertainty_ms',picks().map(([x,t,k,e])=>[x,t,['','first break','reflection','ground roll'][k],e])));
    btn('Traces CSV',()=>{if(cache[s.model])csv('shot','time_ms,'+seq(48,i=>2*(i+1)+'m').join(','),seq(501,t=>[t,...seq(48,i=>trace(i,t))]))});
  }
@@ -98,7 +113,76 @@ function csv(name,head,rows){
  let a=document.createElement('a');a.download=name+'-'+s.model+'-'+(s.comp?'R':'Z')+'.csv';
  a.href=URL.createObjectURL(new Blob([[head,...rows.map(r=>r.join(','))].join('\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
 }
-const trace=(i,t)=>sim.data[(s.comp*501+t)*48+i],windowMs=()=>[500,180,100][s.windowT];
+const trace=(i,t)=>sim.data[(s.comp*501+t)*48+i];
+// All times below are absolute sample indices (1 ms per sample).
+const topY=308,bottomY=600,recordEnd=500,minSpan=10;
+let drag=null;
+const sampleAt=y=>Math.round(s.first+clip((y-topY)/(bottomY-topY),0,1)*s.span);
+const levels=[.25,.5,.75,1,1.25,1.5,2,2.5,3,4,5,6,8,10,12,15,20,25,30,40,50,60,80,100,125,150,200];
+function showScale(){
+ $('gainRow').hidden=!!s.styleG;
+ $('wiggleGainRow').hidden=!s.styleG;
+ for(const key of ['waveGain','gain','wiggleGain','traceGain']){
+   $('v'+key).value=levels[s[key]]+'×';
+   $(key).setAttribute('aria-valuetext',levels[s[key]]+' times');
+ }
+ $('spanLabel').value=s.first+'–'+(s.first+s.span)+' ms';
+ $('panTime').max=recordEnd-s.span;
+ $('panTime').value=s.first;
+ $('panTime').disabled=$('zoomOut').disabled=s.span===recordEnd;
+ $('zoomIn').disabled=s.span===minSpan;
+ const preset=s.first===0?[500,180,100].indexOf(s.span):-1;
+ $('windowT').value=String(preset<0?3:preset);
+}
+function setSpan(first,span){
+ s.span=clip(Math.round(span),minSpan,recordEnd);
+ s.first=clip(Math.round(first),0,recordEnd-s.span);
+ // If the chosen interval is entirely in the future, show the recorded data there.
+ if(s.first>=s.t&&s.first>0)s.full=$('full').checked=true;
+ showScale();render()
+}
+function zoomBy(factor,anchor=s.first+s.span/2){
+ const width=clip(Math.round(s.span*factor),minSpan,recordEnd);
+ setSpan(anchor-(anchor-s.first)*width/s.span,width)
+}
+function installZoom(){
+ s.first??=0;s.span??=recordEnd;
+ $('zoomBar').hidden=false;
+ $('windowT').oninput=e=>{const i=+e.target.value;if(i<3)setSpan(0,[500,180,100][i]);else showScale()};
+ $('zoomIn').onclick=()=>zoomBy(.5);
+ $('zoomOut').onclick=()=>zoomBy(2);
+ $('fitTime').onclick=()=>setSpan(0,recordEnd);
+ $('panTime').oninput=e=>setSpan(+e.target.value,s.span);
+ showScale();
+ const inTrace=(x,y)=>x>=747&&x<=894&&y>=topY&&y<=bottomY;
+ cv.onwheel=e=>{
+   const [x,y]=xy(e);
+   if(e.ctrlKey||e.metaKey||!inTrace(x,y)||!e.deltaY)return;
+   e.preventDefault();zoomBy(e.deltaY>0?1.25:.8,sampleAt(y))
+ };
+ cv.onpointerdown=e=>{
+   if(!sim||!cache[s.model]||e.button!==0)return;
+   let [x,y]=xy(e);
+   if(inTrace(x,y)){
+     cv.setPointerCapture(e.pointerId);drag=[sampleAt(y),sampleAt(y)];return
+   }
+   if(x<55||x>728||y<25||y>bottomY)return;
+   let a=2*clip(Math.round((x-60)/13.6),1,48);set('offset',a);
+   if(s.pick&&y>=topY){picks().push([a,sampleAt(y),s.pick,s.err]);render()}
+ };
+ cv.onpointermove=e=>{
+   const [x,y]=xy(e);cv.style.cursor=inTrace(x,y)||drag?'ns-resize':'default';
+   if(drag){drag[1]=sampleAt(y);render()}
+ };
+ cv.onpointerup=e=>{
+   if(!drag)return;
+   const a=drag[0],b=sampleAt(xy(e)[1]);drag=null;
+   if(Math.abs(a-b)>=2){let width=Math.max(minSpan,Math.abs(a-b));setSpan((a+b-width)/2,width)}
+   else render()
+ };
+ cv.onlostpointercapture=()=>{if(drag){drag=null;render()}}
+}
+
 function render(){
  if(mode==='shot'||mode==='sensor'){
    if(!loadModel()){bg(390);label('Solving the 2D elastic wave equation…',450,175,ink,21,'center');$('stats').textContent='';return}
@@ -115,11 +199,21 @@ function paint(w,h,f,x,y,W,H,smooth=true){
  rc.putImageData(img,0,0);c.imageSmoothingEnabled=smooth;c.drawImage(ras,x,y,W,H)
 }
 function shot(){
- bg(652);const {t,gain:g,offset:x,comp}=s,{h,vp,nx,nz,frames}=sim,X=u=>60+6.8*u,T=windowMs(),Y=u=>308+292*u/T,k=x/2-1,end=s.full?T:Math.min(T,t);
+ bg(652);
+ const {t,offset:x,comp,first,span}=s,{h,vp,nx,nz,frames}=sim;
+ const X=u=>60+6.8*u,T=first+span,Y=u=>topY+(bottomY-topY)*(u-first)/span;
+ const k=x/2-1,end=s.full?T:Math.min(T,t),count=Math.max(0,end-first+1);
+ const wave=levels[s.waveGain],g=levels[s.gain],wiggle=levels[s.wiggleGain],tr=levels[s.traceGain];
  $('clock').value=t+' ms';
  label('Wavefield  /  '+(comp?'radial':'vertical')+' velocity',18,14,ink,17,'left',600);
- label('−',605,14,blue,18);box(627,9,30,10,blue);box(658,9,30,10,rust);label('+',696,14,rust,18);
- paint(nx,nz,(i,j)=>frames[((comp*501+t)*nz+j)*nx+i]*g,57.28,33.4,685.44,265.2*.82);
+ const limit=Number((1/wave).toPrecision(3));
+ label('Relative velocity',410,14,gray,13);
+ label('−'+limit,582,14,blue,14,'right');
+ paint(201,1,i=>i/100-1,591,8,158,12);
+ line(670,6,670,22,ink,1);
+ label('+'+limit,758,14,rust,14);
+ label(wave+'×',873,14,teal,15,'right',600);
+ paint(nx,nz,(i,j)=>frames[((comp*501+t)*nz+j)*nx+i]*wave,57.28,33.4,685.44,265.2*.82);
  // Physical display extent 100 m horizontally and 40 m vertically.
  const Z=d=>35.53+d*5.33;
  for(let z=0;z<=40;z+=10){label(z,51,Z(z),gray,13,'right');line(56,Z(z),60,Z(z),gray,1)}
@@ -133,24 +227,44 @@ function shot(){
  label('Time',785,200,gray);label(t+' ms',785,222,ink,17);
  label('Shot gather  /  time (ms)',18,280,ink,17,'left',600);
  label('Trace at '+x+' m',818,280,teal,15,'center',600);
- for(let j=0;j<=5;j++){label(T*j/5,49,Y(T*j/5),gray,13,'right');line(60,Y(T*j/5),882,Y(T*j/5),grid,1)}
- if(!s.styleG)paint(48,end+1,(i,j)=>trace(i,j)*g,X(1),308,652.8,Math.max(1,Y(end)-308),false);
- else for(let i=0;i<48;i++)path(seq(end+1,j=>[X(2*i+2)+clip(trace(i,j)*g,-1,1)*9,Y(j)]),ink,1.05);
+ box(751,308,134,292,'#f1f8f7');
+ for(let j=0;j<=5;j++){
+   let value=first+span*j/5;
+   label(+value.toFixed(1),49,Y(value),gray,13,'right');
+   line(60,Y(value),885,Y(value),grid,1)
+ }
+ c.save();c.beginPath();c.rect(54,308,832,292);c.clip();
+ if(count&&!s.styleG){
+   const step=292/span;
+   paint(48,count,(i,j)=>trace(i,j+first)*g,X(1),topY-step/2,652.8,count*step,false)
+ }else if(count){
+   for(let i=0;i<48;i++)path(seq(count,j=>[X(2*i+2)+clip(trace(i,j+first)*wiggle,-2,2)*8,Y(j+first)]),ink,1.05);
+ }
  line(X(x),308,X(x),600,teal,1.5,[4,3]);line(818,308,818,600,gray,1);
- path(seq(end+1,j=>[818+clip(trace(k,j)*g,-1,1)*59,Y(j)]),teal,1.7);
- if(t<=T)line(60,Y(t),880,Y(t),gold,1.6);
+ path(seq(count,j=>[818+clip(trace(k,j+first)*tr,-1,1)*62,Y(j+first)]),teal,1.7);
+ if(t>=first&&t<=T)line(60,Y(t),885,Y(t),gold,1.6);
+ c.restore();
+ label('Gain '+tr+'×',818,618,teal,14,'center');
+ label('Drag to zoom',818,638,gray,13,'center');
+ if(!count)label('Play forward or select “Show full record” to see this interval.',398,445,gray,16,'center');
  for(let i=0;i<=96;i+=12)label(i,X(i),615,gray,14,'center');
  label('Source–receiver offset (m)',390,638,gray,15,'center');
  const C=Math.asin(600/vp),d=2*h*Math.tan(C),times=[u=>u/.6,u=>Math.hypot(2*h,u)/.6,u=>1000*u/vp+2*h*cos(C)/.6];
  let names=['Direct','Reflection','Head'],cols=[rust,violet,teal];
  for(let j=0;j<3;j++){
    if(s.guides===4||s.guides===j+1){
-     let pts=seq(481,i=>i/5).filter(u=>(j!==2||u>=d)&&times[j](u)<=T).map(u=>[X(u),Y(times[j](u))]);path(pts,cols[j],2,[5,3])
+     let pts=seq(481,i=>i/5).filter(u=>(j!==2||u>=d)&&times[j](u)>=first&&times[j](u)<=T).map(u=>[X(u),Y(times[j](u))]);path(pts,cols[j],2,[5,3])
    }
    if(s.names)label(names[j],320+j*121,280,cols[j],15,'left',600)
  }
- for(let m=1;m<=3;m++)path(picks().filter(p=>p[2]===m&&p[1]<=T).map(p=>[X(p[0]),Y(p[1])]),[ink,gold,violet,teal][m],1.6,[4,3]);
- for(let [u,v,j,e] of picks())if(v<=T){let col=[ink,gold,violet,teal][j];line(X(u),Y(Math.max(0,v-e)),X(u),Y(Math.min(T,v+e)),col,5);dot(X(u),Y(v),4,'white');dot(X(u),Y(v),2.7,col)}
+ c.save();c.beginPath();c.rect(50,308,692,292);c.clip();
+ for(let m=1;m<=3;m++)path(picks().filter(p=>p[2]===m).map(p=>[X(p[0]),Y(p[1])]),[ink,gold,violet,teal][m],1.6,[4,3]);
+ for(let [u,v,j,e] of picks())if(v>=first&&v<=T){let col=[ink,gold,violet,teal][j];line(X(u),Y(Math.max(0,v-e)),X(u),Y(Math.min(T,v+e)),col,5);dot(X(u),Y(v),4,'white');dot(X(u),Y(v),2.7,col)}
+ c.restore();
+ if(drag){
+    let a=Y(Math.min(...drag)),b=Y(Math.max(...drag));
+    box(60,a,825,b-a,'#008c9533');line(60,a,885,a,teal,1.5);line(60,b,885,b,teal,1.5)
+ }
  let last=picks().filter(p=>p[2]===s.pick).slice(-2),vel='';
  if(last.length===2){let [[a,b],[u,v]]=last;if(v!==b)vel='<br>Last pair · '+Math.round(1000*(u-a)/(v-b))+' m/s'}
  $('stats').innerHTML=(s.show?'Depth '+h+' m · lower P '+vp+' m/s<br>':'')+picks().length+' picks'+vel+(s.names?'<p>'+times.map((f,j)=>names[j]+' · '+(j===2&&x<d?'absent':f(x).toFixed(1)+' ms')).join('<br>')+'</p>':'')+'<br>Gain clips the display only. CSV retains relative amplitudes.';

@@ -25,6 +25,38 @@ try:
         rows = Path(shot_file.value.path()).read_text().splitlines()
         assert len(rows) == 502 and len(rows[0].split(',')) == 49
         assert 145 <= max(range(501), key=lambda t: abs(float(rows[t+1].split(',')[18]))) <= 160
+        # A time zoom changes the view, never the physical time of a pick or CSV samples.
+        seismic.locator('#full').check()
+        seismic.locator('#waveGain').press('End')
+        assert seismic.locator('#vwaveGain').text_content() == '200×'
+        assert seismic.locator('#vgain').text_content() == '15×'
+        seismic.locator('#styleG').select_option('1')
+        assert seismic.locator('#wiggleGain').is_visible()
+        assert not seismic.locator('#gain').is_visible()
+        seismic.locator('#wiggleGain').press('Home')
+        assert seismic.locator('#vwiggleGain').text_content() == '0.25×'
+        seismic.locator('#traceGain').press('End')
+        assert seismic.locator('#vtraceGain').text_content() == '200×'
+        seismic.locator('#windowT').select_option('2')
+        seismic.locator('#zoomIn').click()
+        assert seismic.locator('#spanLabel').text_content() == '25–75 ms'
+        seismic.locator('#panTime').press('ArrowRight')
+        assert seismic.locator('#spanLabel').text_content() == '26–76 ms'
+        plot = seismic.locator('#plot')
+        plot.scroll_into_view_if_needed()
+        rect = plot.bounding_box()
+        plot.click(position={'x':rect['width']*304.8/900,'y':rect['height']*454/652})
+        with seismic.expect_download() as pick_file:
+            seismic.locator('#extra').get_by_text('Picks CSV', exact=True).click()
+        assert Path(pick_file.value.path()).read_text().splitlines()[-1].startswith('36,51,first break')
+        with seismic.expect_download() as zoom_csv:
+            seismic.locator('#extra').get_by_text('Traces CSV', exact=True).click()
+        assert Path(zoom_csv.value.path()).read_text().splitlines() == rows
+        seismic.locator('#fitTime').click()
+        assert seismic.locator('#spanLabel').text_content() == '0–500 ms'
+        seismic.locator('#styleG').select_option('0')
+        assert seismic.locator('#vgain').text_content() == '15×'
+        print('Independent gains and zoomed picks passed',flush=True)
         for name in ['Particle motion','Pulse & spectrum','Receiver','Sampling']:
             seismic.get_by_role('button', name=name, exact=True).click()
             seismic.wait_for_function("n => document.querySelector('h2').innerText === n", arg=name)
