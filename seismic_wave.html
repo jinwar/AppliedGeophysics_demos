@@ -62,6 +62,7 @@ function start(){mode=Object.hasOwn(tabs,location.hash.slice(1))?location.hash.s
 $('reset').onclick=()=>{delete settings[mode];start()};window.onhashchange=start;
 function xy(e){const b=cv.getBoundingClientRect();return [(e.clientX-b.left)*900/b.width,(e.clientY-b.top)*cv.height/2/b.height]}
 function set(k,n){s[k]=n;$(k).value=n;$(k).dispatchEvent(new Event('input'))}
+const pulseNear=20;
 const tabs={
  shot:['Shot gather','Drag vertically on the right-hand trace or scroll over it to zoom. The gather follows the same time interval.'],
  motion:['Particle motion','Follow the orange particle as the wave moves right. Which receiver axis will record the largest signal?'],
@@ -96,7 +97,7 @@ function setup(){
  ['traceGain','Trace gain',3,0,levels.length-1],
  ['windowT','Record window',0,['0–500 ms','0–180 ms','0–100 ms','Custom zoom']],['show','Show Earth model',false],['full','Show full record',false],['guides','Predicted arrivals',0,['Off','Direct P','Reflected P','Head wave','All P paths']],['names','Event names',false],['pick','Click action',0,['Select trace','Pick first break','Pick reflection','Pick ground roll']],['err','Pick uncertainty',4,0,15,1,' ms']],
  motion:[['wave','Wave type',0,['P','SV','SH','Rayleigh','Love']],['axisR','Receiver axis',0,['Vertical','Inline','Transverse','Tilted in vertical plane']],['tilt','Tilt from vertical',45,0,90,5,'°'],['reveal','Show recorded motion',true]],
- pulse:[['speed','Speed',600,300,2400,50,' m/s'],['freq','Dominant frequency',30,10,90,5,' Hz'],['dist','Far receiver',60,20,100,2,' m'],['spread','Spherical spreading',true],['loss','Intrinsic attenuation',true],['quality','Quality factor Q',30,10,150,5],['norm','Normalize each trace',false]],
+ pulse:[['speed','Speed',600,300,2400,50,' m/s'],['freq','Dominant frequency',30,10,90,5,' Hz'],['dist','Far receiver',60,pulseNear+2,100,2,' m'],['spread','Spherical spreading',true],['loss','Intrinsic attenuation',true],['quality','Quality factor Q',30,10,150,5],['norm','Normalize each trace',false]],
  sensor:[...rec,['instrument','Sensor response',0,['Ideal velocity','Geophone · 14 Hz','Accelerometer','Low-pass · 20 Hz']],['noise','Added noise',0,0,20,1,'%'],['zoom','Early arrivals only',false]],
  sample:[['freq','Frequency',30,10,80,5,' Hz'],['speed','Apparent speed',240,120,720,20,' m/s'],['dx','Receiver interval',2,2,12,2,' m'],['dt','Time interval',2,1,25,1,' ms'],['dense','Reveal dense record',false],['fk','Frequency–wavenumber view',false]]
  })[mode]);
@@ -297,21 +298,48 @@ function spectrum(arr,dt,max=120){return seq(max+1,f=>{let a=0,b=0;arr.forEach((
 function norm(a){let m=Math.max(...a.map(Math.abs))||1;return a.map(v=>v/m)}
 function graph(arr,x,y,w,h,col,scale=1){path(arr.map((v,i)=>[x+w*i/(arr.length-1),y-v*h/scale]),col,2.2)}
 function pulse(){
- bg(620);let {freq:f,speed:v,dist:d,quality:q}=s;
- const spec=x=>seq(201,j=>(j/f)**2*Math.exp(1-(j/f)**2-(s.loss?pi*j*x/(q*v):0))*(s.spread?10/x:1));
+ bg(620);
+ const {freq:f,speed:v,dist:far,quality:q}=s,near=pulseNear;
+ const spec=x=>seq(201,j=>(j/f)**2*Math.exp(1-(j/f)**2-(s.loss?pi*j*x/(q*v):0))*(s.spread?near/x:1));
  const value=(a,t)=>a.reduce((sum,b,j)=>sum+b*cos(2*pi*t*j),0);
- let a=spec(10),b=spec(d),normA=value(a,0),N=s.norm?value(b,0):normA;
- label('Snapshot when the pulse reaches the far receiver',30,21,ink,17,'left',600);
- axis(66,58,780,102,120,6,'Distance (m)');line(66,109,846,109,grid,1);
- graph(seq(721,i=>value(b,(i/6-d)/v)),66,109,780,45,ink,N);
- for(let [x,col] of [[10,blue],[d,rust]]){line(66+6.5*x,55,66+6.5*x,160,col,2);label(x+' m',66+6.5*x,44,col,13,'center')}
- let max=Math.ceil((d/v+.1)*10)/10;
- label('Receiver traces  /  relative amplitude',30,228,ink,17,'left',600);
- label('10 m',713,228,blue);label(d+' m',790,228,rust);
- axis(66,250,780,115,max*1000,5,'Time after wavelet center (ms)');
- line(66,307,846,307,grid,1);label('Amplitude spectra',30,437,ink,17,'left',600);axis(66,460,780,108,200,5,'Frequency (Hz)');
- for(let [x,A,col,M] of [[10,a,blue,normA],[d,b,rust,N]]){graph(seq(721,i=>value(A,max*i/720-x/v)),66,307,780,52,col,M);graph(A,66,568,780,100,col,s.norm?Math.max(...A):Math.max(...a))}
- $('stats').innerHTML='<b>Wavelength '+(v/f).toFixed(1)+' m</b><p>Travel time difference '+((d-10)*1000/v).toFixed(1)+' ms<br>Far / near peak '+(value(b,0)/normA).toFixed(3)+'</p>Snapshot uses the far-receiver pulse shape across the wavelet. The peak ratio uses unnormalized traces.';
+ const a=spec(near),b=spec(far),peakA=value(a,0),peakB=value(b,0);
+ const receivers=[[near,a,blue,peakA],[far,b,rust,s.norm?peakB:peakA]];
+ const ms=x=>(1000*x/v).toFixed(1);
+ const key=(x,y,col,text)=>{line(x,y,x+23,y,col,3);label(text,x+30,y,col,15,'left',600)};
+ label('Pulse snapshots at two arrival times',30,23,ink,17,'left',600);
+ key(440,23,blue,'Near · '+near+' m at '+ms(near)+' ms');
+ key(665,23,rust,'Far · '+far+' m at '+ms(far)+' ms');
+ const extent=Math.max(120,Math.ceil((far+v/f)/30)*30);
+ axis(66,49,780,111,extent,6,'Distance from source (m)');
+ line(66,104,846,104,grid,1);
+ // Keep the source peak at 0 ms. Include earlier samples for long pulses
+ // that would otherwise be truncated at the near receiver.
+ const pad=1000/f, tNear=1000*near/v, tFar=1000*far/v;
+ const step=[5,10,20,25,50,100].find(dt=>(tFar+pad-Math.min(0,tNear-pad))/dt<=8);
+ const begin=Math.min(0,Math.floor((tNear-pad)/step)*step);
+ const end=Math.ceil((tFar+pad)/step)*step;
+ label('Receiver traces  /  '+(s.norm?'normalized amplitude':'relative amplitude'),30,228,ink,17,'left',600);
+ key(605,228,blue,'Near · '+near+' m');
+ key(743,228,rust,'Far · '+far+' m');
+ for(let t=begin;t<=end;t+=step){
+   const x=66+780*(t-begin)/(end-begin);
+   line(x,250,x,365,t===0?gray:grid,1);
+   label(t,x,379,gray,13,'center')
+ }
+ line(66,365,846,365,gray,1);
+ label('Time relative to source peak (ms)',456,400,gray,14,'center');
+ line(66,307,846,307,grid,1);
+ label('Amplitude spectra',30,437,ink,17,'left',600);
+ axis(66,460,780,108,200,5,'Frequency (Hz)');
+ for(const [x,A,col,M] of receivers){
+   const pos=66+780*x/extent;
+   line(pos,49,pos,160,col,1.3,[4,4]);
+   graph(seq(901,i=>value(A,(extent*i/900-x)/v)),66,104,780,48,col,M);
+   dot(pos,104-48*value(A,0)/M,3.5,col);
+   graph(seq(901,i=>value(A,(begin+(end-begin)*i/900)/1000-x/v)),66,307,780,52,col,M);
+   graph(A,66,568,780,100,col,s.norm?Math.max(...A):Math.max(...a))
+ }
+ $('stats').innerHTML='<b>Wavelength '+(v/f).toFixed(1)+' m</b><p>Travel time difference '+ms(far-near)+' ms<br>Far / near peak '+(peakB/peakA).toFixed(3)+'</p>Each snapshot shows the pulse as its peak reaches the marked receiver. The peak ratio uses unnormalized traces.';
 }
 function sensor(){
  bg(616);const k=s.offset/2-1,N=s.zoom?181:501;
