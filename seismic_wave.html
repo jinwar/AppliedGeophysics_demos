@@ -277,7 +277,7 @@ function motion(){
  const project=u=>vec(u).reduce((v,q,i)=>v+q*axisV[i],0);
  for(let r=0;r<2;r++){
    let y=r*179+47,idx=r?1:2;
-   label(r?'Overhead  /  transverse ↑':'Side  /  vertical ↑',30,y-27,ink,17,'left',600);
+   label(r?'Map view  /  transverse ↑':'Side view  /  vertical ↑',30,y-27,ink,17,'left',600);
    arrow(408,y-27,656,y-27,teal);label('Propagation',520,y-39,teal,13,'center');
    box(26,y,662,143,'#eef4f7');
    for(let j=0;j<5;j++)for(let i=0;i<23;i++){
