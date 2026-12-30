@@ -35,13 +35,9 @@ for wheel in (bokeh_wheel, panel_wheel):
 converter.BOKEH_CDN_WHL = bokeh_wheel.as_uri()
 converter.PANEL_CDN_WHL = panel_wheel.as_uri()
 def build_app(stem, folder):
-    # Match the pinned linkifier during prerendering and in the Pyodide worker.
-    packages = ['numpy', f"linkify-it-py=={version('linkify-it-py')}"]
-    if folder in ('filtering', 'tdem_sounding', 'fdem_sensitivity'):
-        packages.append('scipy')
     convert_app(
         f'{stem}.py', dest_path=str(OUT), runtime='pyodide-worker',
-        requirements=packages,
+        requirements=['numpy', 'scipy'] if folder in ('filtering', 'tdem_sounding', 'fdem_sensitivity') else ['numpy'],
         resources=[str(p.relative_to(ROOT)) for folder in (folder, 'shared')
                    for p in (ROOT / folder).rglob('*')
                    if p.is_file() and (p.suffix in ('.py', '.md') or p.name in ('LICENSE', 'NOTICE'))],
@@ -60,6 +56,13 @@ def build_app(stem, folder):
     if old not in js:
         raise RuntimeError('Panel worker template changed; review error handling')
     js = js.replace(old, new)
+    # Install the pinned linkifier first. In a single micropip transaction,
+    # Panel's unpinned dependency can otherwise select an incompatible release.
+    setup = '      import micropip\n'
+    if js.count(setup) != 1:
+        raise RuntimeError('Panel worker template changed; review package installation')
+    linkifier = f"linkify-it-py=={version('linkify-it-py')}"
+    js = js.replace(setup, setup + f"      await micropip.install('{linkifier}')\n")
     if 'emfs:packed_wheels/bokeh-' not in js or 'emfs:packed_wheels/panel-' not in js:
         raise RuntimeError('Browser wheels were not bundled')
     # Content-address runtime assets so browsers cannot mix a new page with a
