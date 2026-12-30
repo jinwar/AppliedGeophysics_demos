@@ -2,3 +2,5 @@ panel==1.10.0
 numpy==2.5.4
 
 scipy==1.16.3
+# markdown-it-py uses LinkifyIt.pretest, removed in linkify-it-py 3.
+linkify-it-py==2.2.3

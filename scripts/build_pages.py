@@ -1,4 +1,5 @@
 """Build a static Panel/Pyodide site from the same Python sources as the server."""
+from importlib.metadata import version
 from pathlib import Path
 import os
 import sys
@@ -34,9 +35,13 @@ for wheel in (bokeh_wheel, panel_wheel):
 converter.BOKEH_CDN_WHL = bokeh_wheel.as_uri()
 converter.PANEL_CDN_WHL = panel_wheel.as_uri()
 def build_app(stem, folder):
+    # Match the pinned linkifier during prerendering and in the Pyodide worker.
+    packages = ['numpy', f"linkify-it-py=={version('linkify-it-py')}"]
+    if folder in ('filtering', 'tdem_sounding', 'fdem_sensitivity'):
+        packages.append('scipy')
     convert_app(
         f'{stem}.py', dest_path=str(OUT), runtime='pyodide-worker',
-        requirements=['numpy', 'scipy'] if folder in ('filtering', 'tdem_sounding', 'fdem_sensitivity') else ['numpy'],
+        requirements=packages,
         resources=[str(p.relative_to(ROOT)) for folder in (folder, 'shared')
                    for p in (ROOT / folder).rglob('*')
                    if p.is_file() and (p.suffix in ('.py', '.md') or p.name in ('LICENSE', 'NOTICE'))],
