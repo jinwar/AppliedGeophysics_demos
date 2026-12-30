@@ -65,6 +65,19 @@ try:
         seismic.locator('#best').check()
         assert '66.97 ms' in seismic.locator('#stats').inner_text()
         seismic.get_by_text('Snell’s law', exact=True).first.click()
+        # The two SV speeds can be varied independently of the incident P wave.
+        assert seismic.locator('#vratio1').text_content() == '2.40'
+        assert seismic.locator('#vratio2').text_content() == '2.00'
+        seismic.locator('#ratio1').press('ArrowRight')
+        seismic.locator('#ratio2').press('ArrowLeft')
+        assert seismic.locator('#vratio1').text_content() == '2.45'
+        assert seismic.locator('#vratio2').text_content() == '1.95'
+        seismic.locator('#sv').uncheck()
+        assert all(seismic.locator(k).is_disabled() for k in ('#ratio1', '#ratio2'))
+        seismic.locator('#reset').click()
+        assert seismic.locator('#ratio1').is_enabled()
+        assert seismic.locator('#vratio1').text_content() == '2.40'
+        assert seismic.locator('#vratio2').text_content() == '2.00'
         seismic.get_by_text('At θc', exact=True).click()
         assert '19.47°' in seismic.locator('#stats').inner_text()
         seismic.get_by_role('button', name='Head wave', exact=True).click()

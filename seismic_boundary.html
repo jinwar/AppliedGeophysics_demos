@@ -14,7 +14,7 @@ h2{font-size:17px;margin:0 0 10px}p{margin:8px 0}#stats{font-size:14px;line-heig
 <main><nav id="tabs"></nav><section><aside><div class="line"><h2 id="name"></h2><button id="reset">Reset</button></div><div id="controls"></div><div id="extra"></div><p id="stats"></p></aside>
 <article><p id="hint" class="hint"></p><div class="bar" id="bar"><button id="play">Play</button><button id="back" aria-label="Previous step">−</button><button id="forward" aria-label="Next step">+</button><input id="time" aria-label="Time" type="range" min="0"><output id="clock"></output></div><div id="status" role="status"></div><div class="scroll"><canvas id="plot" width="1800" height="1200" aria-label="Waves at an interface diagram"></canvas></div></article></section>
 <details><summary>How the model works</summary><p><b>Travel time.</b> Source and receiver are 14 m and 12 m from the interface, 80 m apart horizontally. Times are segment lengths divided by speeds. The minimum is calculated by matching the horizontal slownesses. Wavefront ticks are local plane-wave approximations at 4 ms intervals.</p>
-<p><b>Snell’s law.</b> Each branch satisfies sin θ = pV. The assumed S speeds are 5/12 of the upper P speed and half the lower P speed. Rays show allowed directions, not partitioned amplitudes. At normal incidence P to SV conversion vanishes. Evanescent fields are omitted. At zero angle some rays coincide.</p>
+<p><b>Snell’s law.</b> Each branch satisfies sin θ = pV. Each layer’s S speed equals its P speed divided by its Vp/Vs ratio. At fixed P speeds and incidence, increasing the upper ratio moves the reflected SV ray closer to the normal. The lower ratio controls the transmitted SV ray. Rays indicate direction only. At normal incidence P to SV conversion vanishes. Evanescent fields are omitted. At zero angle some rays coincide.</p>
 <p><b>Head wave.</b> The surface source and receivers lie above a flat boundary. With V₂ &gt; V₁, the critical angle is arcsin(V₁/V₂). The head-wave time is x/V₂ + 2h cos θc/V₁ for x ≥ 2h tan θc. The crossover is where this equals x/V₁.</p>
 <p><b>Polarity.</b> At normal incidence the compressive stress coefficient is R = (Z₂ − Z₁)/(Z₂ + Z₁). Energy fractions assume lossless media. Compression is positive. A recorded velocity component can have a different sign.</p></details></main>
 <script>
@@ -60,7 +60,9 @@ function setup(){
  const V=[['a','Upper P speed',600,400,2400,50,' m/s'],['b','Lower P speed',1800,400,2400,50,' m/s']];
  controls([...V,...({
  ray:[['refl','Path',0,['Transmission','Reflection']],['cross','Boundary point',28,0,80,.1,' m'],['best','Reveal minimum',false],['front','Wavefronts on fastest path',false]],
- angle:[['inc','Incidence',15,0,89.9,.1,'°'],['sv','Show converted SV',true],['front','Wavefronts',true],['normal','Show normal',true],['tags','Angle labels',true]],
+ angle:[['inc','Incidence',15,0,89.9,.1,'°'],['sv','Show converted SV',true],
+        ['ratio1','Upper Vp/Vs',2.4,1.4,4,.05],['ratio2','Lower Vp/Vs',2,1.4,4,.05],
+        ['front','Wavefronts',true],['normal','Show normal',true],['tags','Angle labels',true]],
  head:[['h','Layer thickness',12,4,24,1,' m'],['x','Receiver offset',36,2,96,2,' m'],['direct','Direct wave',true],['fan','Head-wave rays',true]],
  polarity:[['d1','Upper density',1800,1000,3000,50,' kg/m³'],['d2','Lower density',2200,1000,3000,50,' kg/m³']]
  })[mode]]);
@@ -109,7 +111,11 @@ function ray(){
 function angle(){
  const {a,b}=s,crit=b>a?Math.asin(a/b)/rad:null,I=s.exact&&crit?crit:s.inc,p=sin(I*rad)/a;
  layers(180);if(s.normal)line(450,10,450,350,gray,1.5,[4,5]);
- const sa=a*250/600,sb=b*.5;
+ const sa=a/s.ratio1,sb=b/s.ratio2;
+ for(const k of ['ratio1','ratio2']){
+   $(k).disabled=!s.sv;
+   $('v'+k).value=s[k].toFixed(2);
+ }
  function branch(v,down,col,name,row,incident=false){
    let q=v*p,ok=q<=1+1e-10,ang=Math.asin(Math.min(q,1)),conv=name.includes('SV'),active=ok&&(!conv||I>0);
    if(active){
