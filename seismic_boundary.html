@@ -90,13 +90,19 @@ function ray(){
  const route=(u,col,w)=>path([[90,54],[X(u),180],[810,Y]],col,w);
  route(x,blue,3);if(s.best||s.front)route(lo,teal,2);
  if(s.front){fronts(90,54,X(lo),180,a*.036,teal);fronts(X(lo),180,810,Y,b*.036,teal)}
- dot(90,54,6,rust);dot(810,Y,6,ink);dot(X(x),180,8,blue);
+ dot(90,54,6,rust);dot(810,Y,6,ink);dot(X(x),180,9,blue);
  label('Source',105,49,rust);label('Receiver',810,Y-18,ink,15,'center');
  let low=Math.floor(T(lo)/10)*10-5,high=Math.ceil(Math.max(T(0),T(80))/10)*10+5,F=u=>555-140*(T(u)-low)/(high-low);
  label('Total travel time (ms)',32,376,ink,17,'left',600);axis(90,415,720,140,80,8,'Boundary point (m)');
  for(let i=0;i<=2;i++)label((low+i*(high-low)/2).toFixed(0),76,555-70*i,gray,14,'right');
- path(seq(161,i=>[X(i/2),F(i/2)]),ink,2.5);dot(X(x),F(x),6,blue);
- if(s.best||s.front)dot(X(lo),F(lo),5,teal);
+ path(seq(161,i=>[X(i/2),F(i/2)]),ink,2.5);dot(X(x),F(x),9,blue);
+ if(s.best||s.front){
+   // Mark the same boundary position on the ray and its travel-time curve.
+   for(const y of [180,F(lo)]){
+     dot(X(lo),y,8,'white');
+     dot(X(lo),y,6.5,'#008548');
+   }
+ }
  label('Trial  '+T(x).toFixed(2)+' ms',835,376,blue,18,'right',600);
  $('stats').innerHTML='First segment<br>'+len1(x).toFixed(1)+' m · '+(1000*len1(x)/a).toFixed(1)+' ms<br>Second segment<br>'+len2(x).toFixed(1)+' m · '+(1000*len2(x)/b).toFixed(1)+' ms<br><b>Total length '+(len1(x)+len2(x)).toFixed(1)+' m</b>'+(s.best||s.front?'<p>Minimum at '+lo.toFixed(2)+' m<br>'+T(lo).toFixed(2)+' ms</p>':'');
 }
