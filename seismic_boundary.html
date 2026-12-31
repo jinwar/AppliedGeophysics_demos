@@ -153,9 +153,10 @@ function head(){
  $('stats').innerHTML='Direct P · '+direct(x).toFixed(1)+' ms<br>Head wave · '+(x>=2*d?tt(x).toFixed(1)+' ms':'absent')+'<p><b>'+(x>xc?'Head wave first':x===xc?'Simultaneous':'Direct wave first')+'</b></p>'+(ic?'Critical distance '+(2*d).toFixed(1)+' m<br>Crossover '+xc.toFixed(1)+' m<br>First eligible station '+(2*d<=96?2*Math.ceil(d)+' m':'outside spread'):'A faster lower layer is required.');
 }
 function polarity(){
- const A=s.a*s.d1/1e6,B=s.b*s.d2/1e6,R=(B-A)/(B+A);
+ const A=s.a*s.d1,B=s.b*s.d2,R=(B-A)/(B+A);
+ const impedance=z=>z.toLocaleString('en-US')+' kg/(m² s)';
  box(25,20,850,65,'#eaf5fa');box(25,85,850,65,'#efece6');
- label('Upper impedance    '+A.toFixed(3)+' MRayl',52,52,ink,18);label('Lower impedance    '+B.toFixed(3)+' MRayl',52,117,ink,18);
+ label('Upper impedance    '+impedance(A),52,52,ink,18);label('Lower impedance    '+impedance(B),52,117,ink,18);
  label('R = '+R.toFixed(3),830,85,teal,29,'right',700);
  for(let [y,k,l,col] of [[275,1,'Incident',blue],[465,R,'Reflected',rust]]){
    label(l,56,y-85,col,18,'left',600);line(70,y,830,y,gray,1);
