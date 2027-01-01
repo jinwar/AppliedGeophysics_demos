@@ -26,7 +26,7 @@ h2{font-size:17px;margin:0 0 10px}p{margin:8px 0}#stats{font-size:14px;line-heig
 <output id="spanLabel"></output></div>
 <div id="status" role="status"></div><div class="scroll"><canvas id="plot" width="1800" height="1200" aria-label="Seismic wavefield &amp; shot gather diagram"></canvas></div></article></section>
 <details><summary>How the model works</summary><p><b>Time and gain.</b> Drag vertically on the right-hand trace to zoom both plots to an interval. Use the scroll wheel over that trace to zoom around the pointer, or use the zoom buttons and pan slider. Fit 500 ms restores the whole time axis. Show full record reveals samples ahead of the animation. The animation, color gather, wiggle gather and selected trace have independent display gains. The color scale shows the saturation limits in relative velocity units. Picks and CSV amplitudes are unaffected.</p>
-<p><b>Shot gather and receiver.</b> A vertical line force with a 30 Hz Ricker time history excites a 2D P–SV elastic model. The 0 ms reference is the force peak following a 50 ms pre-roll. The free surface is traction-free, with absorbing sponges at the sides and bottom. Staggered velocity and stress grids use 0.4 m spacing and a 0.1 ms internal step. Surface radial velocity is interpolated and vertical velocity is sampled 0.2 m below the surface. The display and CSV use 1 ms samples and arbitrary velocity units. The wavefield is downsampled to 0.8 m. The ideal ray curves ignore phase shifts, finite bandwidth and the small grid offsets.</p>
+<p><b>Shot gather and receiver.</b> A vertical line force with a 30 Hz Ricker time history excites a 2D P–SV elastic model. The 0 ms reference is the force peak following a 50 ms pre-roll. The free surface is traction-free, with absorbing sponges at the sides and bottom. Staggered velocity and stress grids use 0.4 m spacing and a 0.1 ms internal step. Surface radial velocity is interpolated and vertical velocity is sampled 0.2 m below the surface. The display and CSV use 1 ms samples and arbitrary velocity units. The wavefield is downsampled to 0.8 m. The ideal ray curves ignore phase shifts, finite bandwidth and the small grid offsets. The direct S guide uses the upper-layer shear speed of 250 m/s. At 36 m offset the predicted S travel time is 144 ms. Surface waves can overlap this arrival.</p>
 <p>The upper layer has P/S speeds of 600/250 m/s and density 1,800 kg/m³. Below the boundary the default is 1,800/900 m/s and 2,200 kg/m³. Each model is computed once per visit. Picks remain separate by model and component during this visit. The geophone approximates a second-order 14 Hz high-pass response to ground velocity with damping ratio 0.7. The acceleration estimate uses first differences. Startup transients are possible at the beginning of each trace.</p>
 <p><b>Other views.</b> Particle motion is schematic. SH and Love are separate examples outside the P–SV simulation. Pulse comparison uses a Ricker spectrum, optional 1/r spreading and exp(−πfr/Qv) absorption without dispersion. Sampling uses a single traveling sinusoid and displays the folded spectral component, with no anti-alias filter.</p></details></main>
 <script>
@@ -95,7 +95,7 @@ function setup(){
  ['gain','Gather color gain',15,0,levels.length-1],
  ['wiggleGain','Wiggle gain',6,0,levels.length-1],
  ['traceGain','Trace gain',3,0,levels.length-1],
- ['windowT','Record window',0,['0–500 ms','0–180 ms','0–100 ms','Custom zoom']],['show','Show Earth model',false],['full','Show full record',false],['guides','Predicted arrivals',0,['Off','Direct P','Reflected P','Head wave','All P paths']],['names','Event names',false],['pick','Click action',0,['Select trace','Pick first break','Pick reflection','Pick ground roll']],['err','Pick uncertainty',4,0,15,1,' ms']],
+ ['windowT','Record window',0,['0–500 ms','0–180 ms','0–100 ms','Custom zoom']],['show','Show Earth model',false],['full','Show full record',false],['guides','Predicted arrivals',0,['Off','Direct P','Reflected P','Head wave','All P paths','Direct S','All arrivals']],['names','Event names',false],['pick','Click action',0,['Select trace','Pick first break','Pick reflection','Pick ground roll']],['err','Pick uncertainty',4,0,15,1,' ms']],
  motion:[['wave','Wave type',0,['P','SV','SH','Rayleigh','Love']],['axisR','Receiver axis',0,['Vertical','Inline','Transverse']],['reveal','Show recorded motion',true]],
  pulse:[['speed','Speed',600,300,2400,50,' m/s'],['freq','Dominant frequency',30,10,90,5,' Hz'],['dist','Far receiver',60,pulseNear+2,100,2,' m'],['spread','Spherical spreading',true],['loss','Intrinsic attenuation',true],['quality','Quality factor Q',30,10,150,5],['norm','Normalize each trace',false]],
  sensor:[...rec,['instrument','Sensor response',0,['Ideal velocity','Geophone · 14 Hz','Accelerometer','Low-pass · 20 Hz']],['noise','Added noise',0,0,20,1,'%'],['zoom','Early arrivals only',false]],
@@ -250,13 +250,16 @@ function shot(){
  if(!count)label('Play forward or select “Show full record” to see this interval.',398,445,gray,16,'center');
  for(let i=0;i<=96;i+=12)label(i,X(i),615,gray,14,'center');
  label('Source–receiver offset (m)',390,638,gray,15,'center');
- const C=Math.asin(600/vp),d=2*h*Math.tan(C),times=[u=>u/.6,u=>Math.hypot(2*h,u)/.6,u=>1000*u/vp+2*h*cos(C)/.6];
- let names=['Direct','Reflection','Head'],cols=[rust,violet,teal];
- for(let j=0;j<3;j++){
-   if(s.guides===4||s.guides===j+1){
-     let pts=seq(481,i=>i/5).filter(u=>(j!==2||u>=d)&&times[j](u)>=first&&times[j](u)<=T).map(u=>[X(u),Y(times[j](u))]);path(pts,cols[j],2,[5,3])
+ const C=Math.asin(600/vp),d=2*h*Math.tan(C),times=[u=>u/.6,u=>Math.hypot(2*h,u)/.6,u=>1000*u/vp+2*h*cos(C)/.6,u=>1000*u/250];
+ const names=['Direct P','Reflected P','Head wave','Direct S'],cols=[rust,violet,teal,'#ad176a'];
+ const guides=[[],[0],[1],[2],[0,1,2],[3],[0,1,2,3]];
+ for(let j=0;j<times.length;j++){
+   if(guides[s.guides].includes(j)){
+     let pts=seq(481,i=>i/5).filter(u=>(j!==2||u>=d)&&times[j](u)>=first&&times[j](u)<=T).map(u=>[X(u),Y(times[j](u))]);
+     path(pts,'#ffffffd9',4,[5,3]);
+     path(pts,cols[j],2,[5,3]);
    }
-   if(s.names)label(names[j],320+j*121,280,cols[j],15,'left',600)
+   if(s.names)label(names[j],278+j*116,280,cols[j],15,'left',600)
  }
  c.save();c.beginPath();c.rect(50,308,692,292);c.clip();
  for(let m=1;m<=3;m++)path(picks().filter(p=>p[2]===m).map(p=>[X(p[0]),Y(p[1])]),[ink,gold,violet,teal][m],1.6,[4,3]);
