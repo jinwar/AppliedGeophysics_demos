@@ -96,7 +96,7 @@ function setup(){
  ['wiggleGain','Wiggle gain',6,0,levels.length-1],
  ['traceGain','Trace gain',3,0,levels.length-1],
  ['windowT','Record window',0,['0–500 ms','0–180 ms','0–100 ms','Custom zoom']],['show','Show Earth model',false],['full','Show full record',false],['guides','Predicted arrivals',0,['Off','Direct P','Reflected P','Head wave','All P paths']],['names','Event names',false],['pick','Click action',0,['Select trace','Pick first break','Pick reflection','Pick ground roll']],['err','Pick uncertainty',4,0,15,1,' ms']],
- motion:[['wave','Wave type',0,['P','SV','SH','Rayleigh','Love']],['axisR','Receiver axis',0,['Vertical','Inline','Transverse','Tilted in vertical plane']],['tilt','Tilt from vertical',45,0,90,5,'°'],['reveal','Show recorded motion',true]],
+ motion:[['wave','Wave type',0,['P','SV','SH','Rayleigh','Love']],['axisR','Receiver axis',0,['Vertical','Inline','Transverse']],['reveal','Show recorded motion',true]],
  pulse:[['speed','Speed',600,300,2400,50,' m/s'],['freq','Dominant frequency',30,10,90,5,' Hz'],['dist','Far receiver',60,pulseNear+2,100,2,' m'],['spread','Spherical spreading',true],['loss','Intrinsic attenuation',true],['quality','Quality factor Q',30,10,150,5],['norm','Normalize each trace',false]],
  sensor:[...rec,['instrument','Sensor response',0,['Ideal velocity','Geophone · 14 Hz','Accelerometer','Low-pass · 20 Hz']],['noise','Added noise',0,0,20,1,'%'],['zoom','Early arrivals only',false]],
  sample:[['freq','Frequency',30,10,80,5,' Hz'],['speed','Apparent speed',240,120,720,20,' m/s'],['dx','Receiver interval',2,2,12,2,' m'],['dt','Time interval',2,1,25,1,' ms'],['dense','Reveal dense record',false],['fk','Frequency–wavenumber view',false]]
@@ -271,10 +271,10 @@ function shot(){
  $('stats').innerHTML=(s.show?'Depth '+h+' m · lower P '+vp+' m/s<br>':'')+picks().length+' picks'+vel+(s.names?'<p>'+times.map((f,j)=>names[j]+' · '+(j===2&&x<d?'absent':f(x).toFixed(1)+' ms')).join('<br>')+'</p>':'')+'<br>Gain clips the display only. CSV retains relative amplitudes.';
 }
 function motion(){
- bg(550);let {wave:k,t,tilt}=s,phase=t*pi/60;$('clock').value=(t/120).toFixed(2)+' T';
+ bg(550);let {wave:k,t}=s,phase=t*pi/60;$('clock').value=(t/120).toFixed(2)+' T';
  const vec=(u,d=0)=>{let f=k>=3?Math.exp(-d/1.65):1;
  return [[cos(u),0,0],[0,0,cos(u)],[0,cos(u),0],[-.72*sin(u)*f,0,cos(u)*f],[0,cos(u)*f,0]][k]};
- const axisV=[[0,0,1],[1,0,0],[0,1,0],[sin(tilt*rad),0,cos(tilt*rad)]][s.axisR];
+ const axisV=[[0,0,1],[1,0,0],[0,1,0]][s.axisR];
  const project=u=>vec(u).reduce((v,q,i)=>v+q*axisV[i],0);
  for(let r=0;r<2;r++){
    let y=r*179+47,idx=r?1:2;
