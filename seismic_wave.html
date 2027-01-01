@@ -26,7 +26,7 @@ h2{font-size:17px;margin:0 0 10px}p{margin:8px 0}#stats{font-size:14px;line-heig
 <output id="spanLabel"></output></div>
 <div id="status" role="status"></div><div class="scroll"><canvas id="plot" width="1800" height="1200" aria-label="Seismic wavefield &amp; shot gather diagram"></canvas></div></article></section>
 <details><summary>How the model works</summary><p><b>Time and gain.</b> Drag vertically on the right-hand trace to zoom both plots to an interval. Use the scroll wheel over that trace to zoom around the pointer, or use the zoom buttons and pan slider. Fit 500 ms restores the whole time axis. Show full record reveals samples ahead of the animation. The animation, color gather, wiggle gather and selected trace have independent display gains. The color scale shows the saturation limits in relative velocity units. Picks and CSV amplitudes are unaffected.</p>
-<p><b>Shot gather and receiver.</b> A vertical line force with a 30 Hz Ricker time history excites a 2D P–SV elastic model. The 0 ms reference is the force peak following a 50 ms pre-roll. The free surface is traction-free, with absorbing sponges at the sides and bottom. Staggered velocity and stress grids use 0.4 m spacing and a 0.1 ms internal step. Surface radial velocity is interpolated and vertical velocity is sampled 0.2 m below the surface. The display and CSV use 1 ms samples and arbitrary velocity units. The wavefield is downsampled to 0.8 m. The ideal ray curves ignore phase shifts, finite bandwidth and the small grid offsets. The direct S guide uses the upper-layer shear speed of 250 m/s. At 36 m offset the predicted S travel time is 144 ms. Surface waves can overlap this arrival.</p>
+<p><b>Shot gather and receiver.</b> The clock starts at 0 ms when the vertical force begins. The source is a causal pulse with a dominant frequency of 30 Hz in a 2D P–SV elastic model. The first break is the earliest motion you can identify at a receiver. Compare your pick with the earliest predicted arrival. Weak motion may be difficult to see. The free surface is traction-free, with absorbing sponges at the sides and bottom. Staggered velocity and stress grids use 0.4 m spacing and a 0.1 ms internal step. Surface radial velocity is interpolated and vertical velocity is sampled 0.2 m below the surface. The display and CSV use 1 ms samples and arbitrary velocity units. The wavefield is downsampled to 0.8 m. The ideal ray curves ignore phase shifts, finite bandwidth and the small grid offsets. The direct S guide uses the upper-layer shear speed of 250 m/s. At 36 m offset the predicted S travel time is 144 ms. Surface waves can overlap this arrival.</p>
 <p>The upper layer has P/S speeds of 600/250 m/s and density 1,800 kg/m³. Below the boundary the default is 1,800/900 m/s and 2,200 kg/m³. Each model is computed once per visit. Picks remain separate by model and component during this visit. The geophone approximates a second-order 14 Hz high-pass response to ground velocity with damping ratio 0.7. The acceleration estimate uses first differences. Startup transients are possible at the beginning of each trace.</p>
 <p><b>Other views.</b> Particle motion is schematic. SH and Love are separate examples outside the P–SV simulation. Pulse comparison uses a Ricker spectrum, optional 1/r spreading and exp(−πfr/Qv) absorption without dispersion. Sampling uses a single traveling sinusoid and displays the folded spectral component, with no anti-alias filter.</p></details></main>
 <script>
@@ -64,7 +64,7 @@ function xy(e){const b=cv.getBoundingClientRect();return [(e.clientX-b.left)*900
 function set(k,n){s[k]=n;$(k).value=n;$(k).dispatchEvent(new Event('input'))}
 const pulseNear=20;
 const tabs={
- shot:['Shot gather','Drag vertically on the right-hand trace or scroll over it to zoom. The gather follows the same time interval.'],
+ shot:['Shot gather','The source starts at 0 ms. Drag or scroll on the right-hand trace to zoom in on the first break.'],
  motion:['Particle motion','Follow the orange particle as the wave moves right. Which receiver axis will record the largest signal?'],
  pulse:['Pulse & spectrum','Compare two receivers at fixed gain. Which process changes the relative strength of high frequencies?'],
  sensor:['Receiver','Use the same shot and offset. Which part of the waveform changes when the instrument changes?'],
@@ -79,7 +79,7 @@ function loadModel(){
  if(job&&waiting===k)return false;
  if(job)job.terminate();waiting=k;
  $('status').textContent='Computing elastic waves…';
- job=new Worker('elastic.js');
+ job=new Worker('elastic.js?onset=1');
  job.onmessage=e=>{
    if(typeof e.data==='number'){if((mode==='shot'||mode==='sensor')&&s.model===k)$('status').textContent='Computing elastic waves · '+Math.round(e.data*100)+'%';return}
    cache[k]=e.data;job.terminate();job=null;if(mode==='shot'||mode==='sensor')render()
@@ -225,7 +225,7 @@ function shot(){
  }
  for(let i=2;i<=96;i+=2)dot(X(i),34,i===x?5:2,i===x?teal:ink);dot(60,34,5,rust);
  label('Depth',785,52,gray);label('0–40 m',785,75,ink,17);label('Receiver',785,122,gray);label(x+' m',785,146,teal,21,'left',700);
- label('Time',785,200,gray);label(t+' ms',785,222,ink,17);
+ label('Since start',785,200,gray);label(t+' ms',785,222,ink,17);
  label('Shot gather  /  time (ms)',18,280,ink,17,'left',600);
  label('Trace at '+x+' m',818,280,teal,15,'center',600);
  box(751,308,134,292,'#f1f8f7');
@@ -259,7 +259,7 @@ function shot(){
      path(pts,'#ffffffd9',4,[5,3]);
      path(pts,cols[j],2,[5,3]);
    }
-   if(s.names)label(names[j],278+j*116,280,cols[j],15,'left',600)
+   if(s.names&&(!s.guides||guides[s.guides].includes(j)))label(names[j],278+j*116,280,cols[j],15,'left',600)
  }
  c.save();c.beginPath();c.rect(50,308,692,292);c.clip();
  for(let m=1;m<=3;m++)path(picks().filter(p=>p[2]===m).map(p=>[X(p[0]),Y(p[1])]),[ink,gold,violet,teal][m],1.6,[4,3]);
@@ -363,22 +363,21 @@ function geophoneOverlay(y){
 }
 function sensor(){
  bg(616);const k=s.offset/2-1,N=s.zoom?181:501;
- let src=seq(501,i=>{let u=pi*30*(i-50)*.001;return (1-2*u*u)*Math.exp(-u*u)}),vel=seq(501,i=>trace(k,i));
+ const src=Array.from(sim.source),vel=seq(501,i=>trace(k,i));
  let w=geoW,D=1+2*geoDamping*w+w*w,res=[];
  vel.forEach((v,i)=>{let last=vel[i-1]||0;
  res[i]=[v,(v-2*last+(vel[i-2]||0)+2*(1-w*w)*(res[i-1]||0)-(1-2*geoDamping*w+w*w)*(res[i-2]||0))/D,(v-last)*1000,.1181*v+.8819*(res[i-1]||0)][s.instrument]});
  let peak=Math.max(...res.map(Math.abs));res=res.map((v,i)=>v+s.noise/100*peak*(2*((sin(i*912.17)*134.1)%1+1)%2-1));
- for(let [i,A,l,col] of [[0,src,'Source force · center at 0 ms',ink],[1,vel,'Ground velocity',blue],[2,res,s.instrument===2?'Measured acceleration':'Instrument output',rust]]){
-  let y=52+i*190,B=i===0?A:A.slice(0,N);
+ for(let [i,A,l,col] of [[0,src,'Source force · starts at 0 ms',ink],[1,vel,'Ground velocity',blue],[2,res,s.instrument===2?'Measured acceleration':'Instrument output',rust]]){
+  const y=52+i*190,V=A.slice(0,N);
   label(l+'  /  normalized',30,y-30,col,16,'left',600);
-  const V=i===0?B.slice(0,N):B;line(62,y+51,565,y+51,grid,1);
-  const len=N+50,off=503*50/len;axis(62,y,503,100,len-1,5,'Elapsed time (ms) from −50 ms');
-  line(62+off,y,62+off,y+100,gray,1,[3,4]);
-  graph(norm(i===0?seq(len,j=>src[j]||0):V),62+(i?off:0),y+51,503-(i?off:0),46,col);
+  line(62,y+51,565,y+51,grid,1);
+  axis(62,y,503,100,N-1,5,'Time since source onset (ms)');
+  graph(norm(V),62,y+51,503,46,col);
   axis(625,y,230,100,120,4,'Frequency (Hz)');graph(norm(spectrum(V,.001)),625,y+100,230,97,col);
   if(i===2&&s.instrument===1)geophoneOverlay(y);
  }
- $('stats').innerHTML='The vertical dashed line marks the wavelet center. Each trace and its spectrum are scaled separately to their own peaks.'+(s.instrument===1?'<p>The dashed green curve shows the geophone gain relative to ground velocity. It is about 0.71 at 14 Hz and approaches 1 at higher frequencies. Compare the two lower spectra below 14 Hz.</p>':'')+'<p>Noise is a fixed synthetic realization. The sensor filter acts on the selected component only.</p>';
+ $('stats').innerHTML='All three rows use the same clock. The source starts at 0 ms. Each trace and its spectrum are scaled separately to their own peaks.'+(s.instrument===1?'<p>The dashed green curve shows the geophone gain relative to ground velocity. It is about 0.71 at 14 Hz and approaches 1 at higher frequencies. Compare the two lower spectra below 14 Hz.</p>':'')+'<p>Noise is a fixed synthetic realization. The sensor filter acts on the selected component only.</p>';
 }
 function sample(){
  bg(608);let {speed:v,freq:f,dx,dt}=s,K=f/v,wrap=(a,p)=>a-p*Math.round(a/p),k=wrap(K,1/dx),F=wrap(f,1000/dt);

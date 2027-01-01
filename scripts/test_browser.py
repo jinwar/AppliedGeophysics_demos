@@ -24,7 +24,12 @@ try:
             seismic.get_by_text('Traces CSV', exact=True).click()
         rows = Path(shot_file.value.path()).read_text().splitlines()
         assert len(rows) == 502 and len(rows[0].split(',')) == 49
-        assert 145 <= max(range(501), key=lambda t: abs(float(rows[t+1].split(',')[18]))) <= 160
+        # Source onset is 0 ms. The 36 m channel should first move near the 57.7 ms head wave.
+        assert all(float(x) == 0 for x in rows[1].split(','))
+        trace36 = [abs(float(row.split(',')[18])) for row in rows[1:]]
+        first_visible = next(i for i, v in enumerate(trace36) if v > 0.001 * max(trace36))
+        assert 57 <= first_visible <= 61
+        assert 145 <= max(range(501), key=trace36.__getitem__) <= 160
         # A time zoom changes the view, never the physical time of a pick or CSV samples.
         seismic.locator('#full').check()
         seismic.locator('#waveGain').press('End')
