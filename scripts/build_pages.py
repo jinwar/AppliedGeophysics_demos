@@ -90,7 +90,7 @@ mt_figures.mkdir(parents=True, exist_ok=True)
 for index in range(1, 7):
     name = f'{index:02d}.svg'
     (mt_figures / name).write_bytes((ROOT / 'mt_sounding' / 'figures' / name).read_bytes())
-for name in ('seismic_wave.html', 'seismic_boundary.html', 'elastic.js'):
+for name in ('seismic_wave.html', 'seismic_boundary.html', 'first_break_picking.html', 'elastic.js'):
     (OUT / name).write_bytes((ROOT / name).read_bytes())
 seismic_figures = OUT / 'seismic' / 'figures'
 seismic_figures.mkdir(parents=True, exist_ok=True)
@@ -117,5 +117,6 @@ for figure in (ROOT / 'seismic' / 'figures').glob('*.png'):
 <article><small>LABORATORY 08 · WEEK 6</small><h2>Wavelength and vertical resolution</h2><p>Compare GPR and seismic reflections from the top and base of a thin bed at two frequencies.</p><a href="resolution.html">Open the resolution lab →</a></article>
 <article><small>SEISMIC FUNDAMENTALS</small><h2>Seismic wavefield and shot gather</h2><p>Track particle motion, compare sensors, and pick arrivals on a synthetic hammer record.</p><a href="seismic_wave.html">Explore the shot gather →</a></article>
 <article><small>SEISMIC FUNDAMENTALS</small><h2>Waves at an interface</h2><p>Trace the fastest path, change incidence angle, and compare head waves and reflection polarity.</p><a href="seismic_boundary.html">Explore the interface →</a></article>
+<article><small>SEISMIC REFRACTION</small><h2>Automated first-break picking</h2><p>Compare four pickers on one noisy trace and measure their timing errors across 100 trials.</p><a href="first_break_picking.html">Compare first-break picks →</a></article>
 <footer><small>Explore → Predict → Explain</small></footer></main></body></html>''')
 print(f'Static site built in {OUT}')
