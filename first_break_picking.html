@@ -4,7 +4,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;font:15px/1.48 system-ui,sans-serif;color:#14344a;background:#eff4f6;--ink:#12344a;--sea:#00756f;--line:#d7e2e7}
 header{background:var(--ink);color:white}header>div,main{width:min(1370px,96%);margin:auto}header>div,.row,.toolbar,label{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}header>div{padding:17px 0}header a{color:#d9faff}h1,h2,h3,p{margin:0}h1{font-size:clamp(23px,2.4vw,31px);letter-spacing:-.7px}small{font-size:12px;letter-spacing:1.55px;color:#91e5dc;font-weight:650}
-button,input{font:inherit;accent-color:var(--sea);cursor:pointer}button{background:white;border:1px solid #bacdd4;border-radius:7px;padding:7px 12px;color:var(--ink);font-weight:600}button:hover{background:#e2f4f1;border-color:var(--sea)}button.primary{color:white;background:var(--sea)}.layout{display:grid;grid-template-columns:287px minmax(0,1fr);gap:15px}section,aside,details{background:white;border:1px solid var(--line);border-radius:12px;padding:17px}h2{font-size:18px}h3{font-size:15px}main{padding:15px 0 34px}.toolbar{justify-content:flex-start;margin-bottom:14px}.toolbar b{margin-right:4px}.toolbar button:last-child{margin-left:auto}aside{align-self:start}label{font-weight:600;margin-top:13px}input[type=range]{width:100%;margin:6px 0 0}output,.mono,td{font-variant-numeric:tabular-nums}output{color:var(--sea)}.note,.sub{color:#4c6575;font-size:13px}.note{margin-top:6px}hr{border:0;border-top:1px solid var(--line);margin:14px 0}.legend{display:flex;flex-wrap:wrap;gap:13px;font-size:13px}.legend b{color:#00756f}.legend strong{color:#bf4d11}svg{display:block;width:100%;overflow:visible}svg text{font:12px system-ui;fill:#4a6474}.strip{position:relative;border-top:1px solid var(--line);padding:6px 0 2px}.strip .row{margin-bottom:3px}.result{font-size:14px;font-weight:650;color:#aa420a}.badge{border-radius:6px;background:#e4f5f2;padding:5px 9px;font-weight:600;color:#00655f}#plots{margin-top:9px}.callout{background:#edf7f6;padding:11px;border-radius:7px;margin-top:13px;font-size:14px}#trace{margin:6px 0}.tablewrap{overflow-x:auto}table{width:100%;font-size:14px;border-collapse:collapse;text-align:right;white-space:nowrap}th,td{padding:9px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}details,section.bottom{margin-top:14px}summary{cursor:pointer;font-weight:650}details p,.bottom p{margin:9px 0}.check{justify-content:flex-start;font-size:14px}.sub{font-weight:400}.scale{margin:6px 0 12px;font-size:13px;color:#4c6575}a{color:#006e69}.bar{display:flex;gap:5px;flex-wrap:wrap}
+button,input{font:inherit;accent-color:var(--sea);cursor:pointer}button{background:white;border:1px solid #bacdd4;border-radius:7px;padding:7px 12px;color:var(--ink);font-weight:600}button:hover{background:#e2f4f1;border-color:var(--sea)}button.primary{color:white;background:var(--sea)}.layout{display:grid;grid-template-columns:287px minmax(0,1fr);gap:15px}section,aside,details{background:white;border:1px solid var(--line);border-radius:12px;padding:17px}h2{font-size:18px}h3{font-size:15px}main{padding:15px 0 34px}.toolbar{justify-content:flex-start;margin-bottom:14px}.toolbar b{margin-right:4px}.toolbar button:last-child{margin-left:auto}aside{align-self:start}label{font-weight:600;margin-top:13px}input[type=range]{width:100%;margin:6px 0 0}output,.mono,td{font-variant-numeric:tabular-nums}output{color:var(--sea)}.note,.sub{color:#4c6575;font-size:13px}.note{margin-top:6px}hr{border:0;border-top:1px solid var(--line);margin:14px 0}.legend{display:flex;flex-wrap:wrap;gap:13px;font-size:13px}.legend b{color:#00756f}.key{display:inline-flex;align-items:center;gap:5px;font-weight:700;white-space:nowrap}.key svg{width:14px;height:14px;flex:none}#methods{margin:4px 0;align-items:center}.strip h3{display:flex;flex-wrap:wrap;gap:4px;align-items:center}svg{display:block;width:100%;overflow:visible}svg text{font:12px system-ui;fill:#4a6474}.strip{position:relative;border-top:1px solid var(--line);padding:6px 0 2px}.strip .row{margin-bottom:3px}.result{font-size:14px;font-weight:650;color:var(--method)}.badge{border-radius:6px;background:#e4f5f2;padding:5px 9px;font-weight:600;color:#00655f}#plots{margin-top:9px}.callout{background:#edf7f6;padding:11px;border-radius:7px;margin-top:13px;font-size:14px}#trace{margin:6px 0}.tablewrap{overflow-x:auto}table{width:100%;font-size:14px;border-collapse:collapse;text-align:right;white-space:nowrap}th,td{padding:9px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}details,section.bottom{margin-top:14px}summary{cursor:pointer;font-weight:650}details p,.bottom p{margin:9px 0}.check{justify-content:flex-start;font-size:14px}.sub{font-weight:400}.scale{margin:6px 0 12px;font-size:13px;color:#4c6575}a{color:#006e69}.bar{display:flex;gap:5px;flex-wrap:wrap}
 @media(max-width:800px){.layout{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}aside>*:not(.control){grid-column:1/-1}aside hr{display:none}label{margin-top:3px}section,aside{padding:12px}.toolbar button:last-child{margin:0}.toolbar{gap:6px}button{font-size:14px}.strip .row{gap:2px}.result{font-size:13px}h3{font-size:14px}}
 </style></head>
 <body><header><div><div><small>APPLIED GEOPHYSICS II &nbsp; / &nbsp; SEISMIC REFRACTION</small><h1>Automated first-break picking</h1></div><a href="seismic_wave.html#shot">Manual picking in a shot gather ↗</a></div></header>
@@ -22,9 +22,9 @@ button,input{font:inherit;accent-color:var(--sea);cursor:pointer}button{backgrou
 <div class="control"><label for="win">Short window <output id="owin"></output></label><input id="win" type="range" min="2" max="20" step=".5"></div>
 <p class="note" id="window"></p><p class="note">The energy ratio uses the same short window on each side of a candidate time. AIC uses the full record.</p>
 <div class="callout" id="tip"></div></aside>
-<section><div class="row"><h2>One trace, four picks</h2><div class="legend"><b>┆ Known onset</b><strong>● Pick</strong><span>Shaded search interval</span></div></div>
+<section><div class="row"><h2>One trace, four picks</h2><div class="legend"><b id="known">┆ Known onset</b><span>Shaded search interval</span></div></div>
 <p id="info" class="scale"></p>
-<div id="trace"></div><div class="row"><b>Picker response</b><span class="sub">Timing error = pick − onset</span></div><div id="plots" aria-live="polite"></div>
+<div id="methods" class="legend"></div><div id="trace"></div><div class="row"><b>Picker response</b><span class="sub">Timing error = pick − onset</span></div><div id="plots" aria-live="polite"></div>
 <p class="note">Horizontal axis in milliseconds. Each response has its own vertical scale. Dashed gray lines mark thresholds. A missing pick means the threshold was never exceeded within the search interval.</p></section>
 </div>
 <section class="bottom"><div class="row"><h2>How repeatable are the picks?</h2><button class="primary" id="run">Run 100 noise trials</button></div>
@@ -75,12 +75,21 @@ function simulate(p,seed){
  return {signal,y,traces,picks,levels,sigma}
 }
 const $=id=>document.getElementById(id), names=['Amplitude','STA/LTA','Energy ratio','AIC'],notes=['First threshold crossing','First threshold crossing','Maximum','Minimum'];
+const colors=['#b74408','#125bb7','#7535ac','#b20f5a'];
+const symbols=['<circle r="5.4"/>','<rect x="-5" y="-5" width="10" height="10"/>','<path d="M0 -7 L7 0 0 7 -7 0 Z"/>','<path d="M0 -6.6 L6.4 5.4 -6.4 5.4 Z"/>'];
+function marker(j,x,y){
+ return '<g transform="translate('+x+' '+y+')" fill="'+colors[j]+'" stroke="white" stroke-width="1.2" stroke-linejoin="round"><title>'+names[j]+'</title>'+symbols[j]+'</g>'
+}
+function key(j){
+ return '<span class="key" style="color:'+colors[j]+'"><svg aria-hidden="true" viewBox="-7 -7 14 14">'+marker(j,0,0)+'</svg>'+names[j]+'</span>'
+}
+$('methods').innerHTML=names.map((_,j)=>key(j)).join('');
 let seed=7;
 const keys=['amp','noise','k','ratio','win'];
 function get(){return Object.fromEntries(keys.map(k=>[k,Number($(k).value)]))}
 function fmt(v){return v==null?'—':(v>0?'+':'')+v.toFixed(1)}
 function chart(label,v,pick,level,overlay,marks){
- const width=Math.max(255,Math.floor($('trace').clientWidth)),h=marks?159:92,left=52,right=width-16,top=9,base=h-23;
+ const width=Math.max(255,Math.floor($('trace').clientWidth)),h=marks?219:92,left=52,right=width-16,top=marks?64:9,base=h-23;
  const start=$('zoom').checked?70:0,end=$('zoom').checked?200:N-1;
  const valid=v.slice(start,end+1).filter(x=>x!=null);
  if(level!=null)valid.push(level);
@@ -93,7 +102,6 @@ function chart(label,v,pick,level,overlay,marks){
  const line=(x,y,u,w,c,d='')=>'<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+w+'" stroke="'+c+'" '+d+'/>';
  const path=(data,col,sw)=>'<polyline fill="none" stroke="'+col+'" stroke-width="'+sw+'" stroke-linejoin="round" points="'+data.slice(start,end+1).map((n,i)=>n==null?'':X(i+start).toFixed(2)+','+Y(n).toFixed(2)).join(' ')+'"/>';
  const txt=(x,y,t,a='end')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+a+'">'+t+'</text>';
- const dot=(x,y,c)=>'<circle cx="'+x+'" cy="'+y+'" r="4" stroke="white" stroke-width="1.25" fill="'+c+'"/>';
  let s='<svg role="img" aria-label="'+label+' against time in milliseconds" viewBox="0 0 '+width+' '+h+'"><rect x="'+X(lo)+'" y="'+top+'" width="'+(X(hi)-X(lo))+'" height="'+(base-top)+'" fill="#eef4f8"/>';
  const step=($('zoom').checked?10:20)*(width<480?2:1);
  for(let i=Math.ceil(start*dt/step)*step;i<=end*dt;i+=step){
@@ -103,11 +111,26 @@ function chart(label,v,pick,level,overlay,marks){
  for(let z of [mn,mx])s+=txt(left-6,Y(z)+4,tick(z))+line(left,Y(z),right,Y(z),'#d7e2e7');
  if(marks)s+=line(left,Y(0),right,Y(0),'#acc0ca')+txt(left-6,Y(0)+4,0);
  if(level!=null)s+=line(left,Y(level),right,Y(level),'#687b86','stroke-dasharray="5 3" stroke-width="1.6"');
- s+=path(v,'#174866',1.65);
+ const method=names.indexOf(label);
+ s+=path(v,marks?'#174866':colors[method],1.75);
  if(overlay)s+=path(overlay,'#00847c',2);
  if(get().amp>0)s+=line(X(onset/dt),top,X(onset/dt),base,'#00847c','stroke-dasharray="4 3" stroke-width="2"');
- if(pick>=0)s+=line(X(pick),top,X(pick),base,'#c95113')+dot(X(pick),Y(v[pick]),'#c95113');
- if(marks)for(let i of new Set(marks))if(i>=0)s+=dot(X(i),Y(v[i]),'#c95113');
+ if(pick>=0)s+=line(X(pick),top,X(pick),base,colors[method],'stroke-width="1.6"')+marker(method,X(pick),Y(v[pick]));
+ if(marks){
+  // Keep timing exact, even when multiple methods pick the same sample.
+  const rows=[],badges=[];
+  marks.forEach((i,j)=>{
+   if(i<0)return;
+   const x=X(i);
+   let row=0;
+   while(rows[row]?.some(z=>Math.abs(z-x)<16))row++;
+   (rows[row]??=[]).push(x);
+   badges.push(marker(j,x,top-10-row*15));
+   s+=line(x,top-10-row*15,x,Y(v[i]),colors[j],'stroke-width="1.4" opacity=".7"')+dotAt(x,Y(v[i]),j);
+   function dotAt(x,y,j){return '<circle cx="'+x+'" cy="'+y+'" r="2.4" fill="'+colors[j]+'"/>'}
+  });
+  s+=badges.join('');
+ }
  return s+'</svg>'
 }
 function render(){
@@ -115,11 +138,12 @@ function render(){
  $('oamp').value=p.amp.toFixed(2);$('onoise').value=p.noise.toFixed(2);$('ok').value=p.k+' σ̂';$('oratio').value=p.ratio.toFixed(1);$('owin').value=p.win+' ms';
  $('window').textContent='Long window: '+4*p.win+' ms. '+(4*p.win>40?'STA/LTA starts at '+(4*p.win-dt)+' ms, after the search begins.':'');
  $('seed').textContent='Seed '+seed;
+ $('known').hidden=!p.amp;
  $('info').textContent=(p.amp?'Onset 60 ms':'No signal')+'   ·   Search 40–95 ms   ·   Estimated noise σ = '+r.sigma.toFixed(3)+'   ·   Amplitude vs. time (ms)';
  $('trace').innerHTML=chart('Seismic amplitude',r.y,-1,null,$('clean').checked?r.signal:null,r.picks);
  $('plots').innerHTML=names.map((n,j)=>{
  let i=r.picks[j],pick=i<0?'No pick':(i*dt).toFixed(1)+' ms  ·  '+(p.amp?fmt(i*dt-onset)+' ms':'False pick');
- return '<div class="strip"><div class="row"><h3>'+n+' <span class="sub"> · '+notes[j]+'</span></h3><span class="result">'+pick+'</span></div>'+chart(n,r.traces[j],i,r.levels[j])+'</div>'
+ return '<div class="strip" style="--method:'+colors[j]+'"><div class="row"><h3>'+key(j)+' <span class="sub"> · '+notes[j]+'</span></h3><span class="result">'+pick+'</span></div>'+chart(n,r.traces[j],i,r.levels[j])+'</div>'
  }).join('');
  $('tip').textContent=!p.amp?'No wave is present. Every reported time is a false pick. Why do two methods always return a time?':p.win*4-dt>onset?'The long window is unavailable at onset. STA/LTA cannot trigger there. Shorten the window and compare.':'Keep the same noise and reduce the signal amplitude. Which picks move later? Which ones disappear?';
 }
@@ -133,7 +157,7 @@ function trials(){
  for(let t=0;t<100;t++)simulate(p,seed+t).picks.forEach((i,j)=>{if(i>=0)samples[j].push(i*dt-onset)});
  const rows=samples.map((a,j)=>{
   let n=a.length,bias=n?a.reduce((u,v)=>u+v,0)/n:0,sd=n?Math.sqrt(a.reduce((u,v)=>u+(v-bias)**2,0)/n):0;
-  return '<tr><td>'+names[j]+'</td><td>'+n+'</td><td>'+(100-n)+'</td>'+(p.amp?'<td>'+(n?fmt(bias):'—')+'</td><td>'+(n?sd.toFixed(1):'—')+'</td><td>'+a.filter(v=>Math.abs(v)<=2).length+'%</td>':'')+'</tr>'
+  return '<tr><td>'+key(j)+'</td><td>'+n+'</td><td>'+(100-n)+'</td>'+(p.amp?'<td>'+(n?fmt(bias):'—')+'</td><td>'+(n?sd.toFixed(1):'—')+'</td><td>'+a.filter(v=>Math.abs(v)<=2).length+'%</td>':'')+'</tr>'
  }).join('');
  $('stats').innerHTML='<table><thead><tr><th>Method</th>'+(p.amp?'<th>Picks</th><th>Misses</th><th>Bias (ms)</th><th>Spread (ms)</th><th>Within ±2 ms</th>':'<th>False picks</th><th>No pick</th>')+'</tr></thead><tbody>'+rows+'</tbody></table><p class="note">Seeds '+seed+'–'+(seed+99)+'. '+(p.amp?'Bias and spread use returned picks only. The last column includes all trials.':'No true onset exists for these trials.')+'</p>'
 }
